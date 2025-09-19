@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { User } from "src/user/entities/user.entity";
 import { ITokenData } from "src/user/types";
@@ -23,9 +23,13 @@ export class JwtPort {
 
     verifayToken(token: string) {
         try {
-             return this.jwtService.verify(token, {secret: 'scret-key'})
+             const user = this.jwtService.verify(token, {secret: 'secret-key'})
+             return {
+                user,
+                isOk: true,
+             }
         } catch(e) {
-            console.warn('Проблема с токеном')
+            throw new HttpException({message: HttpStatus.UNAUTHORIZED, isOk: false}, 401)
         }
     }
 }

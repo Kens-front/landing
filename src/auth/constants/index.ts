@@ -1,18 +1,16 @@
-import { CreateAdminCommand } from "src/admin/commands/create-admin.command";
-import { Role } from "src/user/types";
-import { RegisterUserDto } from "../dto/register-user.dto";
-import { AnyUserDto, RegisterUserCommand } from "../commands/register-user.command";
-
-type UserCommandFactory = (user: AnyUserDto) => any;
+import { CookieOptions } from "express";
 
 export enum USER_PARAMS {
-    EMAIL = 'email'
+    EMAIL = 'email',
+    LOGIN = 'login',
+    ID = 'id',
 }
 
-export const USER_CREATE_COMMANDS: Record<Role, UserCommandFactory> = {
-    admin: (user) => new CreateAdminCommand(user),
-    mentor: (user) => new CreateAdminCommand(user),
-    student: (user) => new CreateAdminCommand(user),
-    // mentor: (user) => new CreateMentorCommand(user),
-    // student: (user) => new CreateStudentCommand(user),
-  };
+ 
+export const TOKEN_DATA = {
+    httpOnly: true, // Доступно только через HTTP (защита от XSS)
+    maxAge: 1000 * 60 * 60 * 24, // Время жизни cookie (1 день в миллисекундах)
+    partitioned: true,
+    secure: true,
+    sameSite: 'none'
+  } as CookieOptions

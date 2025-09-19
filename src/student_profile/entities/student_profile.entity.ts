@@ -1,0 +1,55 @@
+import { LearnDirection } from "src/learn_direction/entities/learn_direction.entity";
+import { Lesson } from "src/lesson/entities/lesson.entity";
+import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
+import { MENTOR_TYPES } from "src/mentor_profile/types";
+import { Payment } from "src/payment/entities/payment.entity";
+import { User } from "src/user/entities/user.entity";
+import { Column, Entity, JoinColumn, JoinTable, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+
+
+export enum STUDENT_LEVELS {
+    JUNIOR = 'junior',
+    MIDDLE = 'middle',
+    SENIOR = 'senior',
+}
+
+
+@Entity({name: 'student-profile'})
+export class StudentProfile {
+    @PrimaryGeneratedColumn()
+    id: number
+
+    @Column({
+        type: 'enum',
+        enum: MENTOR_TYPES,
+        default: MENTOR_TYPES.JUNIOR 
+    })
+    level: MENTOR_TYPES
+
+    @Column({default: 0})
+    amount_lessons: number
+
+    @OneToOne(() => User, (user) => user.student_profile)
+    user: User
+
+    @ManyToOne(() => MentorProfile, (mentor) => mentor.students, { cascade : true})
+    @JoinColumn({ name: "mentorId" }) 
+    mentor: MentorProfile
+
+    @Column({nullable: true})
+    mentorId: number
+
+    @ManyToOne(() => LearnDirection, (direction) => direction.students, {eager: true})
+    @JoinColumn()
+    learn_direction: LearnDirection
+
+    @OneToMany(() => Payment, (payment) => payment.student)
+    payments: Payment []
+
+    @OneToMany(() => Lesson, (lesson) => lesson.student, {eager: true})
+    lessons: Lesson []
+
+    @Column()
+    userId: number
+
+}

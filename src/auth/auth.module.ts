@@ -6,15 +6,17 @@ import { LoginUserHandler } from './handlers/login-user.handler';
 import { RegisterUserHandler } from './handlers/register-user.handler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from 'src/user/entities/user.entity';
-import { UserPort } from 'src/user/ports/user.port';
-import { CqrsModule } from '@nestjs/cqrs';
 import { JwtPort } from 'src/jwt/jwt.service';
+import { ValidateUserHandler } from './handlers/validate-user.handler';
+import { LogoutUserHandler } from './handlers/logout-user.handler';
 
 
 
 const handlers = [
   LoginUserHandler,
   RegisterUserHandler,
+  ValidateUserHandler,
+  LogoutUserHandler
 ];
 
 @Module({
@@ -23,6 +25,6 @@ const handlers = [
     TypeOrmModule.forFeature([User]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, UserPort, JwtPort, ...handlers],
+  providers: [AuthService, JwtPort, ...handlers],
 })
 export class AuthModule {}

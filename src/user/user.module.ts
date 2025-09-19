@@ -4,15 +4,19 @@ import { UserController } from './user.controller';
 import { GetUsersHandler } from './handlers/get-users.handler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
-import { CqrsModule } from '@nestjs/cqrs';
 import { GetUserByHandler } from './handlers/get-user-by.handler';
+import { UpdateUserHandler } from './handlers/update-user.handler';
+import { LearnDirection } from 'src/learn_direction/entities/learn_direction.entity';
+import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
+import { StudentProfile } from 'src/student_profile/entities/student_profile.entity';
 
 const handlers = [
   GetUsersHandler,
   GetUserByHandler,
+  UpdateUserHandler
 ]
 @Module({
-  imports: [TypeOrmModule.forFeature([User])],
+  imports: [TypeOrmModule.forFeature([User, MentorProfile, StudentProfile, LearnDirection])],
   controllers: [UserController],
   providers: [UserService, ...handlers],
 })

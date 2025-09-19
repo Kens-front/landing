@@ -1,0 +1,6 @@
+
+
+
+export class GetPaymentsQuery {
+    constructor() {}
+}

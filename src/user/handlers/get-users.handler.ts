@@ -8,7 +8,8 @@ import { Repository } from "typeorm";
 @QueryHandler(GetUsersQuery) 
 export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
     constructor(@InjectRepository(User) private readonly users: Repository<User>) {}
-    async execute(query: GetUsersQuery): Promise<any> {
+    async execute(query: GetUsersQuery): Promise<User[]> {
+        // С eager: true связанные данные загрузятся автоматически
         return this.users.find();
     }
 }

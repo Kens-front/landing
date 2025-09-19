@@ -1,0 +1,59 @@
+import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
+import { Payment } from "src/payment/entities/payment.entity";
+import { LESSON_DURATION } from "src/payment/types";
+import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+
+export enum LESSON_STATUS {
+    PLANNED = 'planned',
+    COMPLETED = 'completed',
+    CANCELED = 'canceled',
+}
+
+export enum LESSON_TYPES {
+    BASE = 'base',
+    PREMIUM = 'premium',
+    FREE = 'free'
+}
+
+@Entity({name: 'lessons'})
+export class Lesson {
+    @PrimaryGeneratedColumn()
+    id: number
+
+    @Column({type: 'timestamp', nullable: true})
+    start_time: Date
+
+    @Column({type: 'enum', enum: LESSON_DURATION})
+    duration: LESSON_DURATION
+
+    @Column({type: 'timestamp', nullable: true})
+    end_time: Date
+
+    @Column({default: LESSON_STATUS.PLANNED, nullable: true})
+    status: string
+
+    @Column({type: 'enum', enum: LESSON_TYPES, default: LESSON_TYPES.BASE})
+    lesson_type: LESSON_TYPES
+
+    @Column()
+    price: number
+
+    @Column({default: 0})
+    fine_percent: number
+
+    @Column({type: 'text', nullable: true})
+    notes: string
+
+    @ManyToOne(() => StudentProfile, (student) => student.lessons)
+    @JoinColumn()
+    student: StudentProfile
+
+    @ManyToOne(() => MentorProfile, (mentor) => mentor.lessons)
+    @JoinColumn()
+    mentor: MentorProfile
+    
+    @ManyToOne(() => Payment, (payment) => payment.lessons)
+    @JoinColumn()
+    payment: Payment
+}

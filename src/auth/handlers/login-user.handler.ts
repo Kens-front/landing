@@ -1,26 +1,23 @@
 import { CommandHandler, ICommandHandler, QueryBus } from "@nestjs/cqrs";
 import { LoginUserCommand } from "../commands/login-user.command";
-import { InjectRepository } from "@nestjs/typeorm";
-import { User } from "src/user/entities/user.entity";
-import { Repository } from "typeorm";
 import { ILoginResponse } from "../types";
-import { GetUserBy } from "src/user/queries/get-user-by.query";
 import { USER_PARAMS } from "../constants";
 import { HttpException } from "@nestjs/common";
 import * as bcrypt from 'bcrypt';
-import { UserPort } from "src/user/ports/user.port";
+
 import { JwtPort } from "src/jwt/jwt.service";
+import { GetUserBy } from "src/user/queries/get-user-by.query";
 
 
 @CommandHandler(LoginUserCommand)
 export class LoginUserHandler implements ICommandHandler<LoginUserCommand> {
     constructor(
-        private userPort: UserPort,
+        private queryBus: QueryBus,
         private jwt: JwtPort
     ) {}
 
     async execute(command: LoginUserCommand): Promise<ILoginResponse> {
-        const candidate = await this.userPort.findBy(USER_PARAMS.EMAIL, command.user.login);
+        const candidate = await this.queryBus.execute(new GetUserBy(USER_PARAMS.LOGIN, command.user.login))
         
 
         if (!candidate) {
@@ -33,11 +30,17 @@ export class LoginUserHandler implements ICommandHandler<LoginUserCommand> {
             throw new HttpException('no found password', 404);
         }
 
-        const tokenData = {id: candidate.id, role: candidate.role, last_name: candidate.last_name, email: candidate.email}
+        const tokenData = {
+            id: candidate.id, 
+            role: candidate.role,
+            first_name: candidate.first_name,
+            last_name: candidate.last_name, 
+            email: candidate.email
+        }
 
         const token = this.jwt.generateToken(tokenData)
         return {
-            user: candidate,
+            user: tokenData,
             token
         }
     }

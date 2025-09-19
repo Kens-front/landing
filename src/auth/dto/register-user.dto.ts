@@ -1,16 +1,10 @@
-import { Role } from "src/user/types"
+// src/user/dto/any-user.dto.ts
+import { IsString, MinLength, IsEmail, Matches, IsEnum, IsOptional, IsNumber, IsArray, ValidateIf } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { USER_STATUSES } from 'src/user/types';
 
 
-export class RegisterUserDto {
-    first_name: string
-
-    last_name: string
-
-    email: string
-
-    phone: string
-
-    role: Role
-
-    password: string
+ 
+export class AnyUserDto {
+ 
 }

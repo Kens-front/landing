@@ -1,5 +1,8 @@
 import { User } from "src/user/entities/user.entity";
-import { ChildEntity } from "typeorm";
+import { ChildEntity, Entity, PrimaryGeneratedColumn } from "typeorm";
 
-@ChildEntity()
-export class Admin extends User {}
+@Entity()
+export class Admin {
+    @PrimaryGeneratedColumn()
+    id: number
+}

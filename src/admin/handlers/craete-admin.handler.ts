@@ -10,7 +10,7 @@ export class CreateAdminHandler implements ICommandHandler<CreateAdminCommand> {
     constructor(@InjectRepository(Admin) private readonly admin: Repository<Admin>) {}
 
     async execute(command: CreateAdminCommand): Promise<any> {
-        const admin = this.admin.create(command.user)
+        const admin = this.admin.create()
         return this.admin.save(admin);
     }
 }

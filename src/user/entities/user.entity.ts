@@ -1,9 +1,10 @@
-import { Column, DeleteDateColumn, Entity, PrimaryGeneratedColumn, TableInheritance } from "typeorm";
-import { Role } from "../types";
+import { Column, DeleteDateColumn, Entity, JoinColumn, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { RoleList, USER_STATUSES } from "../types";
+import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
+import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 
 
 @Entity({ name: 'users' })
-@TableInheritance({ column: { type: "varchar", name: "type" } })
 export class User {
     @PrimaryGeneratedColumn()
     id: number
@@ -20,8 +21,11 @@ export class User {
     @Column()
     phone: string
 
-    @Column()
-    role: Role
+    @Column({
+        type: 'enum',
+        enum: RoleList,
+    })
+    role: RoleList
 
     @Column({ nullable: true }) 
     login: string
@@ -29,6 +33,22 @@ export class User {
     @Column()
     password: string
 
-    @DeleteDateColumn()
-    deletedAt?: Date;
+    @Column({
+        type: 'enum',
+        enum: USER_STATUSES,
+        default: USER_STATUSES.ACTIVE,
+    })
+    status: USER_STATUSES
+
+    @DeleteDateColumn({ nullable: true })
+    deletedAt: Date;
+
+    @OneToOne(() => StudentProfile, (studentProfile) => studentProfile.user)
+    @JoinColumn()
+    student_profile?: StudentProfile
+
+    @OneToOne(() => MentorProfile, (mentorProfile) => mentorProfile.user)
+    @JoinColumn()
+    mentor_profile?: MentorProfile
+    
 }

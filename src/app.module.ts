@@ -1,15 +1,22 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, ValidationPipe } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserModule } from './user/user.module';
-import { StudentModule } from './student/student.module';
+ 
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { CqrsModule } from '@nestjs/cqrs';
+  
+import { LearnDirectionModule } from './learn_direction/learn_direction.module';
+import { StudentProfileModule } from './student_profile/student_profile.module';
+import { MentorProfileModule } from './mentor_profile/mentor_profile.module';
+import { PaymentModule } from './payment/payment.module';
+import { LessonModule } from './lesson/lesson.module';
 
 @Module({
-  imports: [TypeOrmModule.forRoot({
+  imports: [
+    TypeOrmModule.forRoot({
     type: 'postgres',
     host: 'localhost',
     port: 5432,
@@ -19,9 +26,11 @@ import { CqrsModule } from '@nestjs/cqrs';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), UserModule, StudentModule, AuthModule, AdminModule, CqrsModule.forRoot()],
+  }), UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule {
+
+}
   
