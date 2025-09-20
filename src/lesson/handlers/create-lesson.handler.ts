@@ -2,7 +2,7 @@ import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { CreateLessonCommand } from "../commands/create-lesson.command";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Lesson } from "../entities/lesson.entity";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { Payment } from "src/payment/entities/payment.entity";
@@ -18,12 +18,12 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
     ) {}
 
     async execute(command: CreateLessonCommand): Promise<Lesson> {
-        const { studentId, mentorId, paymentId, ...lessonData } = command.createLessonDto;
+        const { studentIds, mentorId, paymentId, ...lessonData } = command.createLessonDto;
 
         // Проверяем существование связанных сущностей
-        const student = await this.studentRepository.findOne({ where: { id: studentId } });
-        if (!student) {
-            throw new HttpException(`Student with id ${studentId} not found`, 404);
+        const students = await this.studentRepository.find({ where: { id: In(studentIds) } });
+        if (students.length) {
+            throw new HttpException(`Student with id ${studentIds} not found`, 404);
         }
 
         const mentor = await this.mentorRepository.findOne({ where: { id: mentorId } });
@@ -39,7 +39,7 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
         // Создаем урок с правильными связями
         const lesson = this.lessonRepository.create({
             ...lessonData,
-            student,
+            students,
             mentor,
             payment
         });

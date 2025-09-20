@@ -13,6 +13,7 @@ import { StudentProfileModule } from './student_profile/student_profile.module';
 import { MentorProfileModule } from './mentor_profile/mentor_profile.module';
 import { PaymentModule } from './payment/payment.module';
 import { LessonModule } from './lesson/lesson.module';
+import { MentorAvailabilityModule } from './mentor-availability/mentor-availability.module';
 
 @Module({
   imports: [
@@ -26,7 +27,7 @@ import { LessonModule } from './lesson/lesson.module';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule],
+  }), UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule],
   controllers: [AppController],
   providers: [AppService],
 })

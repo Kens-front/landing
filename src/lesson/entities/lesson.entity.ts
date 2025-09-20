@@ -2,10 +2,11 @@ import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity
 import { Payment } from "src/payment/entities/payment.entity";
 import { LESSON_DURATION } from "src/payment/types";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 
 export enum LESSON_STATUS {
     PLANNED = 'planned',
+    INPROGRESS = 'in_progress',
     COMPLETED = 'completed',
     CANCELED = 'canceled',
 }
@@ -24,11 +25,14 @@ export class Lesson {
     @Column({type: 'timestamp', nullable: true})
     start_time: Date
 
-    @Column({type: 'enum', enum: LESSON_DURATION})
-    duration: LESSON_DURATION
+    @Column({ type: 'timestamp', nullable: true })
+    end_time: Date
 
     @Column({type: 'timestamp', nullable: true})
-    end_time: Date
+    date: Date
+
+    @Column({type: 'enum', enum: LESSON_DURATION})
+    duration: LESSON_DURATION
 
     @Column({default: LESSON_STATUS.PLANNED, nullable: true})
     status: string
@@ -45,9 +49,8 @@ export class Lesson {
     @Column({type: 'text', nullable: true})
     notes: string
 
-    @ManyToOne(() => StudentProfile, (student) => student.lessons)
-    @JoinColumn()
-    student: StudentProfile
+    @ManyToMany(() => StudentProfile, (student) => student.lessons)
+    students: StudentProfile []
 
     @ManyToOne(() => MentorProfile, (mentor) => mentor.lessons)
     @JoinColumn()

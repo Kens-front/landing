@@ -4,7 +4,7 @@ import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity
 import { MENTOR_TYPES } from "src/mentor_profile/types";
 import { Payment } from "src/payment/entities/payment.entity";
 import { User } from "src/user/entities/user.entity";
-import { Column, Entity, JoinColumn, JoinTable, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, JoinColumn, JoinTable, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn, ManyToMany } from "typeorm";
 
 
 export enum STUDENT_LEVELS {
@@ -46,7 +46,12 @@ export class StudentProfile {
     @OneToMany(() => Payment, (payment) => payment.student)
     payments: Payment []
 
-    @OneToMany(() => Lesson, (lesson) => lesson.student, {eager: true})
+    @ManyToMany(() => Lesson, (lesson) => lesson.students, {eager: true})
+    @JoinTable({
+        name: 'lesson_students', // Уникальное имя для промежуточной таблицы
+        joinColumn: { name: 'lessonId', referencedColumnName: 'id' },
+        inverseJoinColumn: { name: 'studentId', referencedColumnName: 'id' },
+      })
     lessons: Lesson []
 
     @Column()

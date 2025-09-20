@@ -16,5 +16,5 @@ export class UpdateLessonDto extends PartialType(CreateLessonDto) {
     status: string
 
     @IsOptional()
-    studentId: number
+    studentIds: number[]
 }

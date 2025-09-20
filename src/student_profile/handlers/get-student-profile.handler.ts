@@ -24,7 +24,7 @@ export class GetStudentProfileHandler implements IQueryHandler<GetStudentProfile
         const {id, student_profile, ...user} = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.userId}`))
         
         return {
-            ...student, learn_direction: student.learn_direction.id, mentorId: student.mentor?.userId
+            ...student, learn_direction: student.learn_direction?.id, mentorId: student.mentor?.userId
         }
     }
 }

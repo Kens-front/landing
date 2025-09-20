@@ -35,7 +35,7 @@ export class CreatePaymentHandler implements ICommandHandler<CreatePaymentComman
                 const lesson = this.lesson.create({
                     duration: payment.lesson_duration, 
                     price: this.calculateLessonPrice(payment.lesson_duration),
-                    student: student,
+                    students: [student],
                     lesson_type: command.createPaymentDto.lesson_type
                 })
                 lessons.push(lesson)

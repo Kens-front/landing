@@ -12,6 +12,6 @@ export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
     constructor(@InjectRepository(Lesson) private readonly lesson: Repository<Lesson>) {}
 
     async execute(query: GetLessonsQuery): Promise<Lesson []> {
-        return this.lesson.find({relations: ['payment', 'student', 'mentor']})
+        return this.lesson.find({relations: ['payment', 'students', 'mentor']})
     }
 }

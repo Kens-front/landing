@@ -4,6 +4,7 @@ import { MENTOR_TYPES } from "../types";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
 import { LearnDirection } from "src/learn_direction/entities/learn_direction.entity";
 import { Lesson } from "src/lesson/entities/lesson.entity";
+import { MentorAvailability } from "src/mentor-availability/entities/mentor-availability.entity";
 
 @Entity({name: 'mentor-profile'})
 export class MentorProfile {
@@ -29,6 +30,9 @@ export class MentorProfile {
 
     @OneToMany(() => Lesson, (lesson) => lesson.mentor)
     lessons: Lesson []
+
+    @OneToMany(() => MentorAvailability, (availability) => availability.mentor_profiles)
+    availability_slots: MentorAvailability []
 
     @Column()
     @JoinColumn()
