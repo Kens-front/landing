@@ -31,10 +31,9 @@ export class MentorProfile {
     @OneToMany(() => Lesson, (lesson) => lesson.mentor)
     lessons: Lesson []
 
-    @OneToMany(() => MentorAvailability, (availability) => availability.mentor_profiles)
+    @OneToMany(() => MentorAvailability, (availability) => availability.mentor_profile, { cascade: true })
     availability_slots: MentorAvailability []
 
     @Column()
-    @JoinColumn()
     userId: number
 }

@@ -7,6 +7,7 @@ import { MentorProfile } from './entities/mentor_profile.entity';
 import { LearnDirection } from 'src/learn_direction/entities/learn_direction.entity';
 import { GetMentorProfileHandler } from './handlers/get-mentor-profile.handler';
 import { UpdateMentorProfileHandler } from './handlers/update-mentor-profile.handler';
+import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
 
 const handlers = [
   CreateMentorProfileHandler,

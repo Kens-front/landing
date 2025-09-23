@@ -1,53 +1,16 @@
 import { CommandHandler, ICommandHandler, QueryBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository, In,  LessThan, MoreThan, Not, EntityManager } from 'typeorm';
 import { ConflictException, HttpException, BadRequestException } from '@nestjs/common';
 import { UpdateLessonCommand } from '../commands/update-lesson.command';
 import { Lesson, LESSON_STATUS } from '../entities/lesson.entity';
 import { StudentProfile } from 'src/student_profile/entities/student_profile.entity';
 import { GetMentorProfileQuery } from 'src/mentor_profile/queries/get-mentor-profile.query';
-
+import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
+import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
+import { formatDateToISO, mergeIntervals } from 'src/common';
 // Функция для форматирования даты в ISO 8601
-function formatDateToISO(date: string, time: string): Date {
-    // Проверка на null/undefined/пустую строку
-    if (!date || !time || typeof date !== 'string' || typeof time !== 'string') {
-      throw new BadRequestException('Date and time must be non-empty strings');
-    }
-  
-    // Проверка формата YYYY.MM.DD
-    if (!/^\d{4}\.\d{2}\.\d{2}$/.test(date)) {
-      throw new BadRequestException('Invalid date format. Expected YYYY.MM.DD');
-    }
-  
-    // Проверка формата HH:MM и валидности времени
-    if (!/^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
-      throw new BadRequestException('Invalid time format. Expected HH:MM (00:00-23:59)');
-    }
-  
-    // Проверка валидности даты
-    const [year, month, day] = date.split('.').map(Number);
-    const [hours, minutes] = time.split(':').map(Number);
-    const testDate = new Date(year, month - 1, day, hours, minutes);
-    if (
-      isNaN(testDate.getTime()) ||
-      testDate.getFullYear() !== year ||
-      testDate.getMonth() + 1 !== month ||
-      testDate.getDate() !== day
-    ) {
-      throw new BadRequestException('Invalid date or time values');
-    }
-  
-    // Форматируем в ISO 8601
-    const formattedDate = date.replace(/\./g, '-');
-    const dateTimeStr = `${formattedDate}T${time}:00`;
-    const result = new Date(dateTimeStr);
-  
-    if (isNaN(result.getTime())) {
-      throw new BadRequestException('Failed to parse date or time');
-    }
-  
-    return result;
-  }
+
 
 @CommandHandler(UpdateLessonCommand)
 export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand> {
@@ -56,7 +19,10 @@ export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand>
     private readonly lessonRepository: Repository<Lesson>,
     @InjectRepository(StudentProfile)
     private readonly studentProfileRepository: Repository<StudentProfile>,
+    @InjectRepository(MentorProfile)
+    private readonly mentorProfile: Repository<MentorProfile>,
     private readonly queryBus: QueryBus,
+    @InjectRepository(MentorAvailability) private availabilityRepo: Repository<MentorAvailability>
   ) {}
 
   async execute(command: UpdateLessonCommand): Promise<Lesson> {
@@ -91,7 +57,7 @@ export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand>
     }
 
     // Проверяем ментора
-    const mentor = await this.queryBus.execute(new GetMentorProfileQuery(mentorId));
+    const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile | null>(new GetMentorProfileQuery(mentorId));
     if (!mentor) {
       throw new HttpException('Mentor not found', 404);
     }
@@ -104,24 +70,31 @@ export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand>
       throw new HttpException('One or more students not found', 404);
     }
 
-    // Проверяем пересечения по времени для ментора и студентов
-    const overlappingLessons = await this.lessonRepository
-      .createQueryBuilder('lesson')
-      .leftJoin('lesson.students', 'student')
-      .where(
-        '(lesson.mentorId = :mentorId OR student.id IN (:...studentIds))',
-        { mentorId, studentIds },
-      )
-      .andWhere('lesson.id != :lessonId', { lessonId: lesson.id }) // Исключаем текущее занятие
-      .andWhere(
-        ':start < lesson.end_time AND :end > lesson.start_time',
-        { start, end },
-      )
-      .getMany();
-
-    if (overlappingLessons.length > 0) {
-      throw new ConflictException('Time slot is not available for mentor or students');
+    const mentorOverlaps = await this.lessonRepository.find({
+      where: {
+        mentor: { id: mentor.id },
+        start_time: LessThan(end),
+        end_time: MoreThan(start),
+        id: Not(lesson.id), // Исключаем текущее занятие
+      },
+    });
+    if (mentorOverlaps.length > 0) {
+      throw new BadRequestException('Пересечение с другими занятиями ментора');
     }
+
+    const studentOverlaps = await this.lessonRepository.find({
+      where: {
+        students: { id: In(command.updateLessonDto.studentIds) },
+        start_time: LessThan(end),
+        end_time: MoreThan(start),
+        id: Not(lesson.id),
+      },
+    });
+    if (studentOverlaps.length > 0) {
+      throw new BadRequestException('Пересечение с другими занятиями студента');
+    }
+
+
 
     // Обновляем занятие в транзакции
     return this.lessonRepository.manager.transaction(async (transactionalEntityManager) => {
@@ -130,6 +103,7 @@ export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand>
       lesson.students = students;
       lesson.mentor = mentor;
       lesson.status = LESSON_STATUS.INPROGRESS; // Предполагаем, что статус меняется на "запланировано"
+
 
       return transactionalEntityManager.save(Lesson, lesson);
     });

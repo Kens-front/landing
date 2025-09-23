@@ -14,6 +14,7 @@ export enum LESSON_STATUS {
 export enum LESSON_TYPES {
     BASE = 'base',
     PREMIUM = 'premium',
+    TRIAL = 'trial',
     FREE = 'free'
 }
 
@@ -53,10 +54,12 @@ export class Lesson {
     students: StudentProfile []
 
     @ManyToOne(() => MentorProfile, (mentor) => mentor.lessons)
-    @JoinColumn()
     mentor: MentorProfile
     
     @ManyToOne(() => Payment, (payment) => payment.lessons)
     @JoinColumn()
     payment: Payment
+
+    @Column()
+    mentorId: number
 }

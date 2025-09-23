@@ -17,7 +17,7 @@ export class GetMentorProfileHandler implements IQueryHandler<GetMentorProfileQu
     ) {}
 
     async execute(query: GetMentorProfileQuery): Promise<TMentorProfileResponse> {
-        const profile = await this.mentorPofile.findOne({where: {userId: query.userId}, relations: ['students']})
+        const profile = await this.mentorPofile.findOne({where: {userId: query.userId}, relations: ['students', 'availability_slots']})
         // const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, `${profile.userId}`));
         
         if (!profile) {

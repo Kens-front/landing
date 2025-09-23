@@ -9,15 +9,18 @@ import { Payment } from 'src/payment/entities/payment.entity';
 import { CreateLessonHandler } from './handlers/create-lesson.handler';
 import { UpdateLessonHandler } from './handlers/update-lesson.handler';
 import { GetLessonsHandler } from './handlers/get-lessons.handler';
+import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
+import { SetLessonHandler } from './handlers/set-lesson.handler';
 
 const handlers = [
   CreateLessonHandler,
   UpdateLessonHandler,
   GetLessonsHandler,
+  SetLessonHandler
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment])],
+  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability])],
   controllers: [LessonController],
   providers: [LessonService, ...handlers],
 })

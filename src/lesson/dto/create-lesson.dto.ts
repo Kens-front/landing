@@ -1,5 +1,6 @@
-import { IsNumber, IsOptional, IsDateString, IsISO8601, IsString, IsArray } from "class-validator";
+import { IsNumber, IsOptional, IsDateString, IsISO8601, IsString, IsArray, IsEnum } from "class-validator";
 import { LESSON_DURATION } from "src/payment/types";
+import { LESSON_TYPES } from "../entities/lesson.entity";
 
 export class CreateLessonDto {
     @IsOptional()
@@ -9,6 +10,10 @@ export class CreateLessonDto {
     @IsOptional()
     @IsString()
     date?: string
+
+    @IsOptional()
+    @IsEnum(LESSON_TYPES)
+    lesson_type?: LESSON_TYPES
 
     @IsNumber()
     duration: LESSON_DURATION
