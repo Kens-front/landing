@@ -1,14 +1,14 @@
-import { IsNumber, IsDateString, IsEnum } from "class-validator";
-import { DayOfWeek } from "../types";
+import { IsNumber, IsISO8601 } from "class-validator";
+ 
 export class CreateMentorAvailabilityDto {
     @IsNumber()
     mentorProfileId: number;
 
-    @IsDateString()
-    start_time: string;
+    @IsISO8601({ strict: true })
+    start: string;
 
-    @IsDateString()
-    end_time: string;
+    @IsISO8601({ strict: true })
+    end: string;
 
     // @IsEnum(DayOfWeek)
     // dayOfWeek: DayOfWeek

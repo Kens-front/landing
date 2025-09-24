@@ -17,10 +17,8 @@ export class MentorAvailability {
   end: Date;
 
   @Column()
-  mentorProfileId: number
+  mentorProfileId: number;
 
   // @Column({type: 'enum', enum: DayOfWeek})
   // dayOfWeek: DayOfWeek
-
-
 }

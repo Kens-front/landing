@@ -23,16 +23,16 @@ export class Lesson {
     @PrimaryGeneratedColumn()
     id: number
 
-    @Column({type: 'timestamp', nullable: true})
-    start_time: Date
+    @Column({type: 'varchar', length: 5, nullable: true})
+    start_time: string
 
-    @Column({ type: 'timestamp', nullable: true })
-    end_time: Date
+    @Column({ type: 'varchar', length: 5, nullable: true })
+    end_time: string
 
-    @Column({type: 'timestamp', nullable: true})
-    date: Date
+    @Column({type: 'varchar', length: 10, nullable: true})
+    date: string
 
-    @Column({type: 'enum', enum: LESSON_DURATION})
+    @Column({type: 'enum', enum: LESSON_DURATION, default: LESSON_DURATION.MIN})
     duration: LESSON_DURATION
 
     @Column({default: LESSON_STATUS.PLANNED, nullable: true})
@@ -41,7 +41,7 @@ export class Lesson {
     @Column({type: 'enum', enum: LESSON_TYPES, default: LESSON_TYPES.BASE})
     lesson_type: LESSON_TYPES
 
-    @Column()
+    @Column({default: 0})
     price: number
 
     @Column({default: 0})
@@ -60,6 +60,6 @@ export class Lesson {
     @JoinColumn()
     payment: Payment
 
-    @Column()
+    @Column({nullable: true})
     mentorId: number
 }

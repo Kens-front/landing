@@ -5,7 +5,7 @@ import { Repository, EntityManager } from 'typeorm';
 import { CreateMentorAvailabilityCommand } from '../commands/create-mentor-availablity.command';
 import { MentorAvailability } from '../entities/mentor-availability.entity';
 import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+ 
 
 @CommandHandler(CreateMentorAvailabilityCommand)
 export class CreateAvailabilitySlotsHandler implements ICommandHandler<CreateMentorAvailabilityCommand, MentorAvailability []> {
@@ -18,7 +18,16 @@ export class CreateAvailabilitySlotsHandler implements ICommandHandler<CreateMen
   async execute(command: CreateMentorAvailabilityCommand): Promise<MentorAvailability []> {
     return this.entityManager.transaction(async (manager) => {
       await manager.deleteAll(MentorAvailability);
-      return manager.save(MentorAvailability,  command.dto.slots);
+      
+      console.log(command.dto )
+      // Преобразуем ISO строки в Date объекты
+      const slotsWithDates = command.dto.slots.map(slot => ({
+        ...slot,
+        start: new Date(slot.start),
+        end: new Date(slot.end)
+      }));
+      
+      return manager.save(MentorAvailability, slotsWithDates);
     });
   }
 }

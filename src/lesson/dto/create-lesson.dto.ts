@@ -1,14 +1,14 @@
-import { IsNumber, IsOptional, IsDateString, IsISO8601, IsString, IsArray, IsEnum } from "class-validator";
+import { IsNumber, IsOptional, IsString, IsArray, IsEnum, Matches } from "class-validator";
 import { LESSON_DURATION } from "src/payment/types";
 import { LESSON_TYPES } from "../entities/lesson.entity";
 
 export class CreateLessonDto {
     @IsOptional()
-    @IsString()
+    @Matches(/^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/)
     start_time?: string
 
     @IsOptional()
-    @IsString()
+    @Matches(/^\d{4}-\d{2}-\d{2}$/)
     date?: string
 
     @IsOptional()
