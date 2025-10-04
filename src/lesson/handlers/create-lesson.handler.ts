@@ -1,7 +1,7 @@
 import { CommandHandler, ICommandHandler } from "@nestjs/cqrs";
 import { CreateLessonCommand } from "../commands/create-lesson.command";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Lesson } from "../entities/lesson.entity";
+import { Lesson, LESSON_STATUS } from "../entities/lesson.entity";
 import { In, Repository } from "typeorm";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
@@ -16,72 +16,68 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
         @InjectRepository(Lesson) private readonly lessonRepository: Repository<Lesson>,
         @InjectRepository(StudentProfile) private readonly studentRepository: Repository<StudentProfile>,
         @InjectRepository(MentorProfile) private readonly mentorRepository: Repository<MentorProfile>,
-        @InjectRepository(Payment) private readonly paymentRepository: Repository<Payment>,
         @InjectRepository(MentorAvailability) private readonly availabilityRepo: Repository<MentorAvailability>
     ) {}
 
     async execute(command: CreateLessonCommand): Promise<Lesson> {
-        const { studentIds, mentorId, paymentId, ...lessonData } = command.createLessonDto;
+        const { studentIds, mentorId, ...lessonData } = command.createLessonDto;
 
         // Проверяем существование связанных сущностей
-        const students = await this.studentRepository.find({ where: { id: In(studentIds) } });
+        const students = await this.studentRepository.find({ where: { userId: In(studentIds) } });
+        const foundLesson = await this.lessonRepository.findOne({where: {students: {userId: In(command.createLessonDto.studentIds)}, status: LESSON_STATUS.AVAILABLE}});
+
+        if (!foundLesson) {
+            throw new HttpException(`Нет доступных занятий`, 404);
+        }
         if (students.length !== studentIds.length) {
             throw new HttpException(`One or more students not found`, 404);
         }
 
-        const mentor = await this.mentorRepository.findOne({ where: { id: mentorId } });
+        const mentor = await this.mentorRepository.findOne({ where: { userId: mentorId } });
         if (!mentor) {
             throw new HttpException(`Mentor with id ${mentorId} not found`, 404);
         }
+ 
 
-        const payment = await this.paymentRepository.findOne({ where: { id: paymentId } });
-        if (!payment) {
-            throw new HttpException(`Payment with id ${paymentId} not found`, 404);
-        }
 
-        // Проверка входных данных времени/даты
-        const { date, start_time, duration } = lessonData as any;
-        if (!date || !start_time) {
-            throw new BadRequestException('date and start_time are required');
-        }
-        const end_time = addMinutesToTime(start_time, duration);
-
-        // Пересечения по студентам/ментору
-        const overlaps = await this.lessonRepository.createQueryBuilder('lesson')
-            .leftJoin('lesson.students', 'student')
-            .where('(lesson.mentorId = :mentorId OR student.id IN (:...studentIds))', { mentorId, studentIds })
-            .andWhere('lesson.date = :date', { date })
-            .andWhere(':start < lesson.end_time AND :end > lesson.start_time', { start: start_time, end: end_time })
+        const end_time = addMinutesToTime(command.createLessonDto.start_time, foundLesson.duration);
+ 
+        // // Пересечения по студентам/ментору
+        const mentorOverlaps = await this.lessonRepository.createQueryBuilder('l')
+            .where('l.mentorId = :mentorId', { mentorId: mentor.id })
+            .andWhere('l.date = :date', { date: command.createLessonDto.date })
+            .andWhere('l.id != :id', { id: foundLesson.id })
+            .andWhere(':start < l.end_time AND :end > l.start_time', { start: command.createLessonDto.start_time, end: end_time })
             .getMany();
-        if (overlaps.length > 0) {
-            throw new ConflictException('Time slot is not available for mentor or students');
+  
+       
+        if (mentorOverlaps.length > 0) {
+            throw new BadRequestException('Пересечение с другими занятиями ментора');
+        }
+  
+        const studentOverlaps = await this.lessonRepository
+            .createQueryBuilder('lesson')
+            .leftJoin('lesson.students', 'student')
+            .where('student.id IN (:...ids)', { ids: students.map(student => student.id) })
+            .andWhere('lesson.date = :date', { date: command.createLessonDto.date })
+            .andWhere('lesson.id != :id', { id: foundLesson.id })
+            .andWhere(':start < lesson.end_time AND :end > lesson.start_time', { start: command.createLessonDto.start_time, end: end_time })
+            .getMany();
+
+
+        if (studentOverlaps.length > 0) {
+            throw new BadRequestException('Пересечение с другими занятиями студента');
         }
 
-        // Проверка доступности ментора
-        const availability = await this.availabilityRepo.find({ where: { mentorProfileId: mentor.id } });
-        const startDateTime = formatDateToISO(date, start_time);
-        const endDateTime = formatDateToISO(date, end_time);
-        const fitsAvailability = availability.some((slot) => {
-            // Теперь slot.start и slot.end уже в ISO формате (Date объекты)
-            const slotStart = slot.start;
-            const slotEnd = slot.end;
-            return slotStart.getTime() <= startDateTime.getTime() && slotEnd.getTime() >= endDateTime.getTime();
-        });
-        if (!fitsAvailability) {
-            throw new ConflictException('Lesson is outside mentor availability');
-        }
-
-        // Создаем урок с правильными связями
-        const lesson = this.lessonRepository.create({
-            ...lessonData,
-            date,
-            start_time,
+        Object.assign(foundLesson, {
+            ...command.createLessonDto,
+            duration: command.createLessonDto.duration,
             end_time,
             students,
-            mentor,
-            payment
-        });
+            mentorId: mentor.id,
+            status: LESSON_STATUS.PLANNED
+        })
 
-        return this.lessonRepository.save(lesson);
+        return this.lessonRepository.save(foundLesson);
     }
 }

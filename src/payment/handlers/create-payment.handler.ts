@@ -3,7 +3,7 @@ import { CreatePaymentCommand } from "../commands/create-payment.command";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Payment } from "../entities/payment.entity";
 import { EntityManager, Repository } from "typeorm";
-import { Lesson } from "src/lesson/entities/lesson.entity";
+import { Lesson, LESSON_STATUS } from "src/lesson/entities/lesson.entity";
 import { LESSON_DURATION, PAYMENT_STATUS } from "../types";
 import { HttpException } from "@nestjs/common";
 import { GetStudentProfileQuery } from "src/student_profile/queries/get-student-profile.query";
@@ -26,7 +26,7 @@ export class CreatePaymentHandler implements ICommandHandler<CreatePaymentComman
             const payment = await transactionalEntityManager.create(Payment, command.createPaymentDto);
             const student = await this.queryBus.execute<GetStudentProfileQuery, StudentProfile>(new GetStudentProfileQuery(command.createPaymentDto.studentId));
             const lessons: Lesson [] = [];
-            console.log('student', student);
+
             if (!student) {
                 throw new HttpException('not foud user', 404);
             }
@@ -36,7 +36,7 @@ export class CreatePaymentHandler implements ICommandHandler<CreatePaymentComman
                     duration: payment.lesson_duration, 
                     price: this.calculateLessonPrice(payment.lesson_duration),
                     students: [student],
-                    lesson_type: command.createPaymentDto.lesson_type
+                    lesson_type: command.createPaymentDto.lesson_type,
                 })
                 lessons.push(lesson)
             }

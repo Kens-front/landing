@@ -24,7 +24,6 @@ export class AuthController {
 
   @Get('/validate')
   async validateToken(@Req() request: express.Request) {
-    console.log(request.cookies['token'])
     return this.authService.validate(request.cookies['token'])
   }
 

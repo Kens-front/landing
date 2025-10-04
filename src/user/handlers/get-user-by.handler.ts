@@ -23,7 +23,8 @@ export class GetUserByHandler implements IQueryHandler<GetUserBy> {
     ) {}
     
     async execute(query: GetUserBy): Promise<User | null> {
-        const user = await this.users.findOne({where: {[query.key]: query.params}});
+        const user = await this.users.findOne({where: {[query.key]: query.params}, relations: ['achieves']});
+ 
         return user
  
     }

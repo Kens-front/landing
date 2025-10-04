@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
 import { LessonService } from './lesson.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
@@ -7,6 +7,11 @@ import { UpdateLessonCommand } from './commands/update-lesson.command';
 import { GetLessonsQuery } from './queries/get-lessons.query';
 import { SetLessonDto } from './dto/set-lesson.dto';
 import { SetLessonCommand } from './commands/set-lesson.command';
+import { GetLessonQuery } from './queries/get-lesson.query';
+import { GetAvailableLessonsQuery } from './queries/get-available-lessons.query';
+import { CreateLessonCommand } from './commands/create-lesson.command';
+import { CreateTrialLessonCommand } from './commands/create-trial-lesson.command';
+import { LESSON_STATUS } from './entities/lesson.entity';
 
 @Controller('lesson')
 export class LessonController {
@@ -22,18 +27,33 @@ export class LessonController {
   }
 
   @Get()
-  findAll() {
-    return this.queryBus.execute(new GetLessonsQuery());
+  findAll(
+    @Query('userId') userId: string,
+    @Query('status') status: LESSON_STATUS
+
+  ) {
+    return this.queryBus.execute(new GetLessonsQuery({userId: +userId, status}));
+  }
+
+  @Get('available-lesson/:userId')
+  findAvailables(@Param('userId') userId: string) {
+    return this.queryBus.execute(new GetAvailableLessonsQuery(+userId));
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.lessonService.findOne(+id);
+    return this.queryBus.execute(new GetLessonQuery(+id));
   }
 
-  @Patch()
-  update(@Param('id') id: string, @Body() updateLessonDto: UpdateLessonDto) {
-    return this.commandBus.execute(new UpdateLessonCommand({id, ...updateLessonDto}))
+
+  @Patch('/planned')
+  createPlanned(@Body() updateLessonDto: CreateLessonDto) {
+    return this.commandBus.execute(new CreateLessonCommand({...updateLessonDto}))
+  }
+
+  @Patch('/trial')
+  createTrial(@Body() updateLessonDto: CreateLessonDto) {
+    return this.commandBus.execute(new CreateTrialLessonCommand({...updateLessonDto}))
   }
 
   @Patch('/set')
@@ -41,6 +61,12 @@ export class LessonController {
     return this.commandBus.execute(new SetLessonCommand(setLessonDto))
   }
 
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updateLessonDto: UpdateLessonDto) {
+    return this.commandBus.execute(new UpdateLessonCommand(+id, updateLessonDto))
+  }
+  
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.lessonService.remove(+id);

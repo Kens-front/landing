@@ -1,0 +1,39 @@
+import { CommandHandler, ICommandHandler, QueryBus } from "@nestjs/cqrs";
+import { CreateMentorPayoutCommand } from "../commands/create-mentor-payout.command";
+import { MentorPayout } from "../entities/mentor-payout.entity";
+import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-profile.query";
+import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
+import { HttpException } from "@nestjs/common";
+import { GetLessonQuery } from "src/lesson/queries/get-lesson.query";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Lesson } from "src/lesson/entities/lesson.entity";
+
+
+
+@CommandHandler(CreateMentorPayoutCommand)
+export class CreateMentorPayoutHandler implements ICommandHandler<CreateMentorPayoutCommand> {
+    constructor(
+        @InjectRepository(MentorPayout) private readonly payout: Repository<MentorPayout>,
+        private queryBus: QueryBus
+    ) {}
+
+
+    async execute(command: CreateMentorPayoutCommand): Promise<MentorPayout> {
+        const {userId, lessonId} = command.createMentorPayoutDto
+        const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(userId))
+
+        if (!mentor) {
+            throw new HttpException('mentor has not found', 404)
+        }
+
+        const lesson = await this.queryBus.execute<GetLessonQuery, Lesson>(new GetLessonQuery(lessonId))
+
+        if (!lesson) {
+            throw new HttpException('lesson has not found', 404)
+        }
+
+        const payout = this.payout.create({mentorId: mentor.id, lessonId, amount: lesson.price})
+        return this.payout.save(payout)
+    }
+}

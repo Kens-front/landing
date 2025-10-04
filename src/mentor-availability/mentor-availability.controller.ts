@@ -16,7 +16,7 @@ export class MentorAvailabilityController {
   ) {}
 
   @Post()
-  create(@Body() createMentorAvailabilityDto: { slots: CreateMentorAvailabilityDto []}) {
+  create(@Body() createMentorAvailabilityDto: { slots: CreateMentorAvailabilityDto [], userId: number}) {
     return this.commandBus.execute(new CreateMentorAvailabilityCommand(createMentorAvailabilityDto))
   }
 

@@ -11,17 +11,25 @@ import { UpdateLessonHandler } from './handlers/update-lesson.handler';
 import { GetLessonsHandler } from './handlers/get-lessons.handler';
 import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
 import { SetLessonHandler } from './handlers/set-lesson.handler';
+import { GetLessonHandler } from './handlers/get-lesson.handler';
+import { GetAvailableLessonsHandler } from './handlers/get-available-lessons.handler';
+import { CreateTrialLessonHandler } from './handlers/create-trial-lesson.handler';
+import { LessonSubscriber } from './subscribers/lesson.subscriber';
+import { MentorPayout } from 'src/mentor-payout/entities/mentor-payout.entity';
 
 const handlers = [
   CreateLessonHandler,
+  CreateTrialLessonHandler,
   UpdateLessonHandler,
   GetLessonsHandler,
-  SetLessonHandler
+  SetLessonHandler,
+  GetLessonHandler,
+  GetAvailableLessonsHandler
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability])],
+  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout])],
   controllers: [LessonController],
-  providers: [LessonService, ...handlers],
+  providers: [LessonService, LessonSubscriber, ...handlers],
 })
 export class LessonModule {}

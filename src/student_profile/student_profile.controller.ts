@@ -1,11 +1,10 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { StudentProfileService } from './student_profile.service';
-import { CreateStudentProfileDto } from './dto/create-student_profile.dto';
+ 
 import { UpdateStudentProfileDto } from './dto/update-student_profile.dto';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { GetStudentProfileQuery } from './queries/get-student-profile.query';
 import { UpdateStudentProfileCommand } from './commands/update-student-profile.command';
-
+ 
 @Controller('student-profile')
 export class StudentProfileController {
   constructor(

@@ -5,6 +5,7 @@ import { StudentProfile } from "src/student_profile/entities/student_profile.ent
 import { LearnDirection } from "src/learn_direction/entities/learn_direction.entity";
 import { Lesson } from "src/lesson/entities/lesson.entity";
 import { MentorAvailability } from "src/mentor-availability/entities/mentor-availability.entity";
+import { MentorPayout } from "src/mentor-payout/entities/mentor-payout.entity";
 
 @Entity({name: 'mentor-profile'})
 export class MentorProfile {
@@ -36,4 +37,10 @@ export class MentorProfile {
 
     @Column()
     userId: number
+
+    @Column()
+    fullname: string
+
+    @OneToMany(() => MentorPayout, (payout) => payout.mentor)
+    payouts: MentorPayout []
 }

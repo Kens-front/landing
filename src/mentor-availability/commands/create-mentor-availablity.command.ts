@@ -3,5 +3,5 @@ import { CreateMentorAvailabilityDto } from "../dto/create-mentor-availability.d
 
 
 export class CreateMentorAvailabilityCommand {
-    constructor(public dto: {slots: CreateMentorAvailabilityDto []}) {}
+    constructor(public dto: {userId: number, slots: CreateMentorAvailabilityDto []}) {}
 }

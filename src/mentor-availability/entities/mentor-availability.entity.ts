@@ -1,6 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, AfterUpdate } from 'typeorm';
 import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
-import { DayOfWeek } from '../types';
+ 
 
 @Entity('mentor_availability')
 export class MentorAvailability {
@@ -10,15 +10,19 @@ export class MentorAvailability {
   @ManyToOne(() => MentorProfile, (mentorDetails) => mentorDetails.availability_slots)
   mentor_profile: MentorProfile;
 
-  @Column({ type: 'timestamp', nullable: true })
-  start: Date;
+  @Column({ type: 'time', nullable: true, precision: 0 })
+  start: string;
 
-  @Column({ type: 'timestamp', nullable: true })
-  end: Date;
+  @Column({ type: 'time', nullable: true, precision: 0 })
+  end: string;
+
+  @Column({ type: 'date', nullable: true })
+  date: string;
 
   @Column()
   mentorProfileId: number;
 
+ 
   // @Column({type: 'enum', enum: DayOfWeek})
   // dayOfWeek: DayOfWeek
 }

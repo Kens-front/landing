@@ -17,7 +17,7 @@ export class CreateUserDto {
     email: string;
   
     @IsString({ message: 'Телефон должен быть строкой' })
-    @Matches(/^\+?[1-9]\d{1,14}$/, {
+    @Matches(/^\+7\(\d{3}\)\d{3}-\d{4}$/, {
       message: 'Некорректный формат номера телефона (например, +1234567890)',
     })
     @IsOptional()

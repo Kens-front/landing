@@ -79,7 +79,6 @@ export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand>
    
         const profileCommand: ProfileCommandCreator = PROFILES[user.role];
         
-        console.log('savedUser', savedUser);
         const profile = await this.commandBus.execute<Profile, MentorProfile | StudentProfile>(profileCommand(PROFILES_DATA[savedUser.role](
             {
                 userId: savedUser.id,

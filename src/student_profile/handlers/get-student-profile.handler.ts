@@ -17,10 +17,9 @@ export class GetStudentProfileHandler implements IQueryHandler<GetStudentProfile
     ) {}
 
     async execute(query: GetStudentProfileQuery): Promise<Omit<StudentProfile, 'learn_direction'> & { learn_direction: number}> {
-        console.log('query', query);
+   
         const student = await this.studentProfile.findOne({where: {userId: query.userId}, relations: ['mentor']})
 
-        console.log('student', student);
         const {id, student_profile, ...user} = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.userId}`))
         
         return {

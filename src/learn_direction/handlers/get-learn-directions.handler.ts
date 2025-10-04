@@ -26,7 +26,6 @@ function getQueryData(query: any) {
         where.id = query.id;
     }
 
-    console.log(where)
     return where
 }
 

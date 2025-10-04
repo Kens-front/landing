@@ -16,9 +16,11 @@ export class CreateLessonDto {
     lesson_type?: LESSON_TYPES
 
     @IsNumber()
+    @IsOptional()
     duration: LESSON_DURATION
 
     @IsNumber()
+    @IsOptional()
     price: number
 
     @IsOptional()
@@ -34,6 +36,7 @@ export class CreateLessonDto {
     @IsNumber()
     mentorId: number
 
-    @IsNumber()
-    paymentId: number
+    @IsOptional()
+    lesson_link?: string 
+ 
 }

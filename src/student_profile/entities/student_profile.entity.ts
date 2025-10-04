@@ -57,4 +57,7 @@ export class StudentProfile {
     @Column()
     userId: number
 
+    @Column({nullable: true})
+    fullname: string
+
 }

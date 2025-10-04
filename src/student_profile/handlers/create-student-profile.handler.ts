@@ -29,6 +29,7 @@ export class CreateStudentProfileHandler implements ICommandHandler<CreateStuden
         student.learn_direction = learnDirection;
         student.userId = user.id
         student.user = user
+        student.fullname = `${user.first_name} ${user.last_name}`
 
         return this.student.save(student);
     }

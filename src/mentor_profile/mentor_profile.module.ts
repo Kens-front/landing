@@ -8,6 +8,7 @@ import { LearnDirection } from 'src/learn_direction/entities/learn_direction.ent
 import { GetMentorProfileHandler } from './handlers/get-mentor-profile.handler';
 import { UpdateMentorProfileHandler } from './handlers/update-mentor-profile.handler';
 import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
+import { MentorPayout } from 'src/mentor-payout/entities/mentor-payout.entity';
 
 const handlers = [
   CreateMentorProfileHandler,
@@ -16,7 +17,7 @@ const handlers = [
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature([MentorProfile, LearnDirection])],
+  imports: [TypeOrmModule.forFeature([MentorProfile, LearnDirection, MentorPayout])],
   controllers: [MentorProfileController],
   providers: [MentorProfileService, ...handlers],
 })

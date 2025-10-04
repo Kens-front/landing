@@ -26,4 +26,8 @@ export class SetLessonDto {
     @IsEnum(LESSON_TYPES)
     @IsOptional()
     lesson_type: LESSON_TYPES
+
+    @IsString()
+    @IsOptional()
+    notes: string
 }

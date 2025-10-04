@@ -16,8 +16,8 @@ export class UserService {
     private commandBus: CommandBus,
     @InjectRepository(User) private readonly userRepository: Repository<User>
   ) {}
-  findAll() {
-    return this.queryBus.execute(new GetUsersQuery());
+  findAll(userId?: number | undefined) {
+    return this.queryBus.execute(new GetUsersQuery(userId));
   }
 
   create(createUserDto: CreateUserDto) {

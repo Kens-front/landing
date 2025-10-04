@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, Query } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -6,6 +6,8 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UpdateUserCommand } from './commands/update-user.command';
 import { GetUserBy } from './queries/get-user-by.query';
 import { USER_PARAMS } from 'src/auth/constants';
+import { GetStudentProfilesByMentorIdQuery } from './queries/get-student-profiles-by-mentro-id.query';
+ 
 
 @Controller('user')
 export class UserController {
@@ -13,6 +15,7 @@ export class UserController {
     private readonly userService: UserService,
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+ 
   ) {}
 
   @Post()
@@ -23,11 +26,18 @@ export class UserController {
       new HttpException(e, 400);
     }
   }
+ 
 
   @Get()
-  findAll() {
+  findAll(@Query('userId') userId: string) {
+
     // Теперь автоматически загружает связанные профили благодаря eager: true
-    return this.userService.findAll();
+    return this.userService.findAll(+userId);
+  }
+
+  @Get('/by-mentor/:id')
+  findAllByMentorId(@Param('id') id: string) {
+    return this.queryBus.execute(new GetStudentProfilesByMentorIdQuery(+id))
   }
 
   @Get('with-relations')

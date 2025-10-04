@@ -22,7 +22,6 @@ export class CreateMentorProfileHandler implements ICommandHandler<CreateMentorP
 
     async execute(command: CreateMentorProfileCommand): Promise<MentorProfile> {
 
-        console.log(command)
         const stringId = command.createMentorProfileDto.userId.toString()
         const user = await this.queryBus.execute<GetUserBy, User | null>(new GetUserBy(USER_PARAMS.ID, stringId))
         const learn_directions = await this.learnDirection.find({where: {
@@ -34,7 +33,8 @@ export class CreateMentorProfileHandler implements ICommandHandler<CreateMentorP
         mentor.learn_directions = learn_directions;
         mentor.userId = user.id
 
-        console.log('mentor', mentor);
+        mentor.fullname = `${user.first_name} ${user.last_name}`
+
         return this.mentor.save(mentor)
     }
 }

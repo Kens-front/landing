@@ -4,18 +4,21 @@ import { IsNumber, IsOptional, Matches } from 'class-validator';
 
 export class UpdateLessonDto extends PartialType(CreateLessonDto) {
 
-    @IsOptional()
-    @IsNumber()
-    id: number
 
     @IsOptional()
-    @IsNumber()
-    mentorId: number
-
-    @IsOptional()
-    @Matches(/^$/)
     status: string
 
+    
     @IsOptional()
-    studentIds: number[]
+    lesson_link: string
+
+    
+    @IsOptional()
+    record_link: string
+
+    @IsOptional()
+    rating: number
+    
+    @IsOptional()
+    notes: string
 }

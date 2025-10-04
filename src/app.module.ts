@@ -14,6 +14,8 @@ import { MentorProfileModule } from './mentor_profile/mentor_profile.module';
 import { PaymentModule } from './payment/payment.module';
 import { LessonModule } from './lesson/lesson.module';
 import { MentorAvailabilityModule } from './mentor-availability/mentor-availability.module';
+import { MentorPayoutModule } from './mentor-payout/mentor-payout.module';
+import { AchieveModule } from './achieve/achieve.module';
 
 @Module({
   imports: [
@@ -27,7 +29,7 @@ import { MentorAvailabilityModule } from './mentor-availability/mentor-availabil
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule],
+  }), UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, MentorPayoutModule, AchieveModule],
   controllers: [AppController],
   providers: [AppService],
 })
