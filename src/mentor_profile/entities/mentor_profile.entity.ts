@@ -22,7 +22,7 @@ export class MentorProfile {
     @OneToOne(() => User, (user) => user.mentor_profile)
     user: User
 
-    @OneToMany(() => StudentProfile, (student) => student.mentor)
+    @OneToMany(() => StudentProfile, (student) => student.mentor, {eager: true  })
     students: StudentProfile[]
 
     @ManyToMany(() => LearnDirection, (direction) => direction.mentors, {eager: true })

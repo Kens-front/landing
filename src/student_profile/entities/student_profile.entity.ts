@@ -1,3 +1,4 @@
+import { Homework } from "src/homework/entities/homework.entity";
 import { LearnDirection } from "src/learn_direction/entities/learn_direction.entity";
 import { Lesson } from "src/lesson/entities/lesson.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
@@ -59,5 +60,8 @@ export class StudentProfile {
 
     @Column({nullable: true})
     fullname: string
+
+    @OneToMany(() => Homework, (homework) => homework.student)
+    homeworks: Homework []
 
 }

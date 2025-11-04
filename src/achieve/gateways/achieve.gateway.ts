@@ -19,7 +19,7 @@ export class AchieveGateway implements OnGatewayConnection, OnGatewayDisconnect 
 
     handleConnection(client: Socket, ...args: any[]) {
         const userId = client.handshake.query.userId as string;
-        console.log(userId)
+ 
         if (userId) {
             this.userSocketMap.set(userId, client.id);
         }
@@ -41,6 +41,22 @@ export class AchieveGateway implements OnGatewayConnection, OnGatewayDisconnect 
             this.server.to(socketId).emit('achieveAwarded', {
                 title: achieveTitle,
             })
+        }
+    }
+
+    async createChatMessage(userids: number [], senderId: number, text: string, chatId: number) {
+ 
+        const allParticipantIds = [...new Set(userids)];
+
+        for (const userId of allParticipantIds) {
+          const socketId = this.userSocketMap.get(userId.toString());
+          if (socketId) {
+            this.server.to(socketId).emit('sendMessage', {
+              senderId,
+              text,
+              chatId,
+            });
+          }
         }
     }
 }

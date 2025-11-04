@@ -34,6 +34,10 @@ export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQu
     async execute(query: GetMentorPayoutsQuery): Promise<MentorPayout []> {
         const {userId, ...filter} = query.params;
 
+        if (!userId) {
+            return this.payout.find({relations: ['lesson']});
+        }
+
         const user = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${userId}`))
         const mentor = await this.queryBus.execute(new GetMentorProfileQuery(userId))
 

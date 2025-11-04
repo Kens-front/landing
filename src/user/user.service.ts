@@ -8,6 +8,7 @@ import { USER_PARAMS } from 'src/auth/constants';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
+import { RoleList } from './types';
 
 @Injectable()
 export class UserService {
@@ -16,8 +17,8 @@ export class UserService {
     private commandBus: CommandBus,
     @InjectRepository(User) private readonly userRepository: Repository<User>
   ) {}
-  findAll(userId?: number | undefined) {
-    return this.queryBus.execute(new GetUsersQuery(userId));
+  findAll(params: {role: RoleList, userId: number, mentorId: number}) {
+    return this.queryBus.execute(new GetUsersQuery(params));
   }
 
   create(createUserDto: CreateUserDto) {

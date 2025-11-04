@@ -7,8 +7,6 @@ import { CreateStudentProfileHandler } from './handlers/create-student-profile.h
 import { LearnDirection } from 'src/learn_direction/entities/learn_direction.entity';
 import { GetStudentProfileHandler } from './handlers/get-student-profile.handler';
 import { UpdateStudentProfileHandler } from './handlers/update-student-profile.handler';
-import { GenerateStudentFullnameSubscribe } from './subscribers/generate-student-fullname.subscribe';
-
 
 
 const handlers = [
@@ -17,10 +15,10 @@ const handlers = [
   UpdateStudentProfileHandler,
 ];
 
-const subscribers = [GenerateStudentFullnameSubscribe];
+
 @Module({
   imports: [TypeOrmModule.forFeature([StudentProfile, LearnDirection])],
   controllers: [StudentProfileController],
-  providers: [StudentProfileService, ...subscribers, ...handlers],
+  providers: [StudentProfileService, ...handlers],
 })
 export class StudentProfileModule {}

@@ -20,7 +20,7 @@ export class StudentProfileController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateStudentProfileDto: UpdateStudentProfileDto) {
-    return this.commandBus.execute(new UpdateStudentProfileCommand(updateStudentProfileDto))
+    return this.commandBus.execute(new UpdateStudentProfileCommand(+id, updateStudentProfileDto))
   }
 
 }

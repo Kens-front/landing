@@ -22,11 +22,11 @@ export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
         private eventBus: EventBus
     ) {}
 
-    private userFiltres: Record<RoleList, (userId?: number) => Promise<User []>> = {
-        [RoleList.ADMIN]: async () => this.user.find(),
+    private userFiltres: Record<RoleList, (pararms: {userId: number, role: RoleList,}) => Promise<User []>> = {
+        [RoleList.ADMIN]: async (pararms) => this.user.find({where: {id: pararms.userId, ...pararms}}),
 
-        [RoleList.MENTOR]: async (userId: number) => {
-            const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(userId));
+        [RoleList.MENTOR]: async (pararms) => {
+            const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(pararms.userId));
             const profiles = await this.studentProfile.find({where: {mentorId: mentor.id}});
             const studentIds = profiles.map(profile => profile.userId);
             const users = await this.user.find({where: {id: In(studentIds)}, relations: ['student_profile']})
@@ -34,24 +34,35 @@ export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
             return users;
         },
 
-        [RoleList.STUDENT]: async (userId: number) => {
-            return this.user.find({where: {id: userId}})
+        [RoleList.STUDENT]: async (pararms) => {
+            return this.user.find({where: {id: pararms.userId, ...pararms}})
         }
     }
 
     async execute(query: GetUsersQuery): Promise<User []> {
+        console.log(query.params);
+         
+        const {mentorId, ...params} = query.params
+        const additionalParams: Partial<any> = {};
 
-        if (!query.userId) {
-            return this.user.find();
+        if (query.params.mentorId) {
+            const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(query.params.mentorId));
+            additionalParams.student_profile = { mentorId: mentor.id };
+        }
+
+        console.log(additionalParams)
+        if (!query.params.userId) {
+            return this.user.find({relations: ['chats'], where: {...params, ...additionalParams}});
         }
         
-        const user = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.userId}`))
+        const user = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.params.userId}`))
 
         if (!user) {
             throw new HttpException('not found user', 404);
         }
  
-        return this.userFiltres[user.role](user.id)
+        console.log(additionalParams)
+        return this.user.find({where: {id: query.params.userId, ...params, ...additionalParams, }})
     }
 
  

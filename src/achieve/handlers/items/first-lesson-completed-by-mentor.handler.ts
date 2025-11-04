@@ -1,6 +1,7 @@
 import { CommandBus, EventBus, EventsHandler, IEventHandler, QueryBus } from "@nestjs/cqrs";
 import { InjectRepository } from "@nestjs/typeorm";
 import { UpdateAchieveCommand } from "src/achieve/commands/update-achieve.command";
+import { AchieveGateway } from "src/achieve/gateways/achieve.gateway";
 import { EAchieves } from "src/achieve/types";
 import { LessonCompleteEvent } from "src/lesson/events/lesson-completed.event";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
@@ -31,12 +32,11 @@ export class FirstLessonCompletedByMentor implements IEventHandler<LessonComplet
         const users = [...mentors, ...students];
 
 
-        const usersWithFirstLesson = users.filter(user => user.lessons.length === 1);
+        const usersWithFirstLesson = users.filter(user => user.lessons.length === 1 && user);
 
         const requestsForAchieve = users.map(user =>  this.command.execute(new UpdateAchieveCommand({userId: user.userId, code: EAchieves.FIRST_LESSON_COMPLETED})))
  
         return Promise.all(requestsForAchieve)
-
-        return users
+ 
     }
 }

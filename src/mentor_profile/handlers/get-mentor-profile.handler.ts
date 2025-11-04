@@ -6,7 +6,7 @@ import { Repository } from "typeorm";
 import { HttpException } from "@nestjs/common";
  
 
-type TMentorProfileResponse = Omit<MentorProfile, 'learn_directions'> & { learn_directions: number []}
+type TMentorProfileResponse = Omit<MentorProfile, 'learn_directions'> & { learn_directions: number [], studentsCount: number}
 
 
 @QueryHandler(GetMentorProfileQuery)
@@ -23,6 +23,6 @@ export class GetMentorProfileHandler implements IQueryHandler<GetMentorProfileQu
         if (!profile) {
             throw new HttpException('not found', 404);
         }
-        return { ...profile, learn_directions: profile.learn_directions.map(ld => ld.id)};
+        return { ...profile, learn_directions: profile.learn_directions.map(ld => ld.id), studentsCount: profile.students.length};
     }
 }

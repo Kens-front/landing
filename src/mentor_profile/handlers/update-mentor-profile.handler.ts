@@ -23,7 +23,7 @@ export class UpdateMentorProfileHandler implements ICommandHandler<UpdateMentorC
     async execute(command: UpdateMentorCommand): Promise<{isOk: boolean}> {
 
         await this.entityManager.transaction(async (manager) => {
-            const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, `${command.updateMentorDto.userId}`))
+            const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, `${command.userId}`))
 
             const mentorRepo = manager.getRepository(MentorProfile)
             const learnRepo = manager.getRepository(LearnDirection)

@@ -2,11 +2,13 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, Query
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { CommandBus, EventBus, QueryBus } from '@nestjs/cqrs';
 import { UpdateUserCommand } from './commands/update-user.command';
 import { GetUserBy } from './queries/get-user-by.query';
 import { USER_PARAMS } from 'src/auth/constants';
 import { GetStudentProfilesByMentorIdQuery } from './queries/get-student-profiles-by-mentro-id.query';
+import { LessonCompleteEvent } from 'src/lesson/events/lesson-completed.event';
+import { RoleList } from './types';
  
 
 @Controller('user')
@@ -15,7 +17,7 @@ export class UserController {
     private readonly userService: UserService,
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
- 
+    private readonly eventBus: EventBus,
   ) {}
 
   @Post()
@@ -27,12 +29,22 @@ export class UserController {
     }
   }
  
+  @Get('/ws')
+  ws() {
+    this.eventBus.publish(new LessonCompleteEvent([3]))
+    return 123
+  }
 
   @Get()
-  findAll(@Query('userId') userId: string) {
+  findAll(
+    @Query('userId') userId: string,
+    @Query('role') role: string,
+    @Query('mentorId') mentorId: string,
+  ) {
 
+    console.log(role);
     // Теперь автоматически загружает связанные профили благодаря eager: true
-    return this.userService.findAll(+userId);
+    return this.userService.findAll({userId: +userId || null, role: role as RoleList, mentorId: +mentorId || null});
   }
 
   @Get('/by-mentor/:id')

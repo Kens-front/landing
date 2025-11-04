@@ -87,11 +87,13 @@ export class CreateTrialLessonHandler implements ICommandHandler<CreateTrialLess
       // console.log('students', students)
       const createLesson = await this.lessons.manager.transaction(async (transactionalEntityManager) => {
         const foundSlot = await this.availabilityRepo.findOne({where: {
+          mentorProfileId: mentor.id,
           start: LessThanOrEqual(lesson.start_time),
           end: MoreThanOrEqual(end_time),
           date: Equal(date)
         }})
 
+        console.log('foundSlot', foundSlot);
  
         // Выполняем операции в транзакции
         const beforeSlot = this.availabilityRepo.create({
@@ -115,11 +117,13 @@ export class CreateTrialLessonHandler implements ICommandHandler<CreateTrialLess
         if (foundSlot.end !== end_time) {
           await transactionalEntityManager.save(MentorAvailability, afterSlot);
         }
-
+        console.log('beforeSlot', beforeSlot);
+        console.log('afterSlot', afterSlot);
+        
         // Удаляем старый слот
         await transactionalEntityManager.delete(MentorAvailability, { id: foundSlot.id });
 
-
+        console.log('delete',foundSlot)
         // Не изменяем цену и статус здесь
         lesson.date = date;
         lesson.start_time = start;

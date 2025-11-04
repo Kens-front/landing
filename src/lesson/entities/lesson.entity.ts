@@ -93,6 +93,9 @@ export class Lesson {
     rating: number
 
     @OneToOne(() => MentorPayout, (payout) => payout.lesson)
+    @JoinColumn()
     payout: MentorPayout
+
+ 
 
 }

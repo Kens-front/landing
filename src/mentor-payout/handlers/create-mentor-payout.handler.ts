@@ -33,7 +33,14 @@ export class CreateMentorPayoutHandler implements ICommandHandler<CreateMentorPa
             throw new HttpException('lesson has not found', 404)
         }
 
+        const isPaidLesson = await this.payout.findOne({where: {lessonId}})
+
+        if (isPaidLesson) {
+            throw new HttpException('Занятие уже оплачено', 409)
+        }
         const payout = this.payout.create({mentorId: mentor.id, lessonId, amount: lesson.price})
+
+        payout.lesson = lesson
         return this.payout.save(payout)
     }
 }

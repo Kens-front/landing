@@ -1,4 +1,5 @@
+import { RoleList } from "../types";
 
 export class GetUsersQuery {
-    constructor(public userId?: number) {}
+    constructor(public params: {role: RoleList, userId: number, mentorId: number}) {}
 }

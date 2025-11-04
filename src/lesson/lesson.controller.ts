@@ -29,10 +29,11 @@ export class LessonController {
   @Get()
   findAll(
     @Query('userId') userId: string,
-    @Query('status') status: LESSON_STATUS
-
+    @Query('status') status: LESSON_STATUS,
+    @Query('start_date') start_date: string,
+    @Query('end_date') end_date: string,
   ) {
-    return this.queryBus.execute(new GetLessonsQuery({userId: +userId, status}));
+    return this.queryBus.execute(new GetLessonsQuery({userId: +userId, status, start_date, end_date}));
   }
 
   @Get('available-lesson/:userId')

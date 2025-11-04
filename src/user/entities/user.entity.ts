@@ -1,8 +1,9 @@
-import { Column, DeleteDateColumn, Entity, JoinColumn, ManyToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, DeleteDateColumn, Entity, JoinColumn, JoinTable, ManyToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 import { RoleList, USER_STATUSES } from "../types";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { Achieve } from "src/achieve/entities/achieve.entity";
+import { Chat } from "src/chat/entities/chat.entity";
 
 
 @Entity({ name: 'users' })
@@ -44,15 +45,23 @@ export class User {
     @DeleteDateColumn({ nullable: true })
     deletedAt: Date;
 
-    @OneToOne(() => StudentProfile, (studentProfile) => studentProfile.user)
+    @OneToOne(() => StudentProfile, (studentProfile) => studentProfile.user, {eager: true})
     @JoinColumn()
     student_profile?: StudentProfile
 
-    @OneToOne(() => MentorProfile, (mentorProfile) => mentorProfile.user)
+    @OneToOne(() => MentorProfile, (mentorProfile) => mentorProfile.user, {eager: true})
     @JoinColumn()
     mentor_profile?: MentorProfile
 
     @ManyToMany(() => Achieve, (achieve) => achieve.users)
     achieves: Achieve []
+
+    @ManyToMany(() => Chat, (chat) => chat.users)
+    @JoinTable({
+        name: 'user_chats', // Уникальное имя для промежуточной таблицы
+        joinColumn: { name: 'chatId', referencedColumnName: 'id' },
+        inverseJoinColumn: { name: 'userId', referencedColumnName: 'id' },
+    })
+    chats: Chat []
     
 }

@@ -34,7 +34,6 @@ export class AchieveController {
         return callback(new Error('Only image files are allowed!'), false)
       }
       
-      console.log(file)
       callback(null, true);
     },
 
@@ -47,7 +46,7 @@ export class AchieveController {
       throw new HttpException('Файл не загружен', HttpStatus.BAD_REQUEST);
     }
     await this.commandBus.execute(new CreateAchieveCommand(createAchieveDto))
-    console.log(file)
+
     return  {
       title: createAchieveDto.title,
       originalName: file.originalname,

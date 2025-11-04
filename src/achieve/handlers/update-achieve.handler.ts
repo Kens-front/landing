@@ -21,7 +21,7 @@ export class UpdateAchieveHandler implements ICommandHandler<UpdateAchieveComman
         @InjectRepository(Achieve) private readonly achieve: Repository<Achieve>,
         private queryBus: QueryBus,
         private commandBus: CommandBus,
-        private achieveGateway: AchieveGateway
+ 
     ) {}
 
     async execute(command: UpdateAchieveCommand): Promise<Achieve> {
@@ -36,15 +36,14 @@ export class UpdateAchieveHandler implements ICommandHandler<UpdateAchieveComman
             throw new HttpException('not found achieve', 404);
         }
 
-        console.log('id', userId);
+ 
         const hasAchieve = achieve.users.find(user => user.id === userId)
 
         if (!hasAchieve) {
             achieve.users = [...achieve.users, user];
 
             await this.achieve.save(achieve)
-
-            this.achieveGateway.notifyAchieveAwarded(userId, achieve.title)
+ 
         }
 
         return achieve

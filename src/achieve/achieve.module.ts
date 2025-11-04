@@ -10,7 +10,6 @@ import { User } from 'src/user/entities/user.entity';
 import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
 import { StudentProfile } from 'src/student_profile/entities/student_profile.entity';
 import { GetAchievesHandler } from './handlers/get-achieve.handler';
-import { AchieveGateway } from './gateways/achieve.gateway';
 
 
 const handlers = [
@@ -22,6 +21,6 @@ const handlers = [
 @Module({
   imports: [TypeOrmModule.forFeature([Achieve, User, MentorProfile, StudentProfile])],
   controllers: [AchieveController],
-  providers: [AchieveService, ...handlers, AchieveGateway],
+  providers: [AchieveService, ...handlers],
 })
 export class AchieveModule {}

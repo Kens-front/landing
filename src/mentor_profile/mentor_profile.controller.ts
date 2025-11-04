@@ -5,6 +5,7 @@ import { UpdateMentorProfileDto } from './dto/update-mentor_profile.dto';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { GetMentorProfileQuery } from './queries/get-mentor-profile.query';
 import { UpdateMentorCommand } from './commands/update-mentor.command';
+import { GetMentorProfilesQuery } from './queries/get-mentor-profiles.query';
 
 @Controller('mentor-profile')
 export class MentorProfileController {
@@ -21,7 +22,7 @@ export class MentorProfileController {
 
   @Get()
   findAll() {
-    return this.mentorProfileService.findAll();
+    return this.queryBus.execute(new GetMentorProfilesQuery())
   }
 
   @Get(':id')
@@ -31,7 +32,7 @@ export class MentorProfileController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateMentorProfileDto: UpdateMentorProfileDto) {
-    return this.commandBus.execute(new UpdateMentorCommand(updateMentorProfileDto))
+    return this.commandBus.execute(new UpdateMentorCommand(+id, updateMentorProfileDto))
   }
 
   @Delete(':id')

@@ -18,6 +18,8 @@ export class CreateAvailabilitySlotsHandler implements ICommandHandler<CreateMen
   async execute(command: CreateMentorAvailabilityCommand): Promise<MentorAvailability []> {
     return this.entityManager.transaction(async (manager) => {   
       const mentor = await this.mentorDetailsRepo.findOne({where: {userId: command.dto.userId}})
+      console.log('data', command.dto.userId);
+      console.log('mentor', mentor);
       await manager.delete(MentorAvailability, {mentorProfileId:mentor.id});
       // Преобразуем ISO строки в Date объекты
       const slotsWithDates = command.dto.slots.map(slot => ({

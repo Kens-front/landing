@@ -16,6 +16,12 @@ import { LessonModule } from './lesson/lesson.module';
 import { MentorAvailabilityModule } from './mentor-availability/mentor-availability.module';
 import { MentorPayoutModule } from './mentor-payout/mentor-payout.module';
 import { AchieveModule } from './achieve/achieve.module';
+import { RequestModule } from './request/request.module';
+import { HomeworkModule } from './homework/homework.module';
+import { ChatModule } from './chat/chat.module';
+import { MessagesModule } from './messages/messages.module';
+import { AppGateway } from './app.gateway';
+import { GatewyModul } from './websocket/websocket.gateway';
 
 @Module({
   imports: [
@@ -29,9 +35,10 @@ import { AchieveModule } from './achieve/achieve.module';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, MentorPayoutModule, AchieveModule],
+  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, MentorPayoutModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService ],
+ 
 })
 export class AppModule {
 
