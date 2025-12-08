@@ -1,26 +1,47 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Chat } from './entities/chat.entity';
+import { In, Repository } from 'typeorm';
+import { User } from 'src/user/entities/user.entity';
 
 @Injectable()
 export class ChatService {
-  create(createChatDto: CreateChatDto) {
-    return 'This action adds a new chat';
+  constructor(
+    @InjectRepository(Chat) private readonly chat: Repository<Chat>,
+    @InjectRepository(User) private readonly user: Repository<User>,
+  ) {}
+
+  async create(createChatDto: CreateChatDto) {
+    const users = await this.user.find({ where: { id: In(createChatDto.userIds) } });
+    const chat = this.chat.create({ users });
+    return this.chat.save(chat);
   }
 
   findAll() {
-    return `This action returns all chat`;
+    return this.chat.find({ relations: ['users', 'messages'] });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} chat`;
+  async findOne(id: number) {
+    const chat = await this.chat.findOne({ where: { id }, relations: ['users', 'messages'] });
+    if (!chat) {
+      throw new NotFoundException(`Chat with id ${id} not found`);
+    }
+    return chat;
   }
 
-  update(id: number, updateChatDto: UpdateChatDto) {
-    return `This action updates a #${id} chat`;
+  async update(id: number, updateChatDto: UpdateChatDto) {
+    const chat = await this.findOne(id);
+    if (updateChatDto.userIds) {
+      chat.users = await this.user.find({ where: { id: In(updateChatDto.userIds) } });
+    }
+    return this.chat.save(chat);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} chat`;
+  async remove(id: number) {
+    await this.findOne(id);
+    await this.chat.delete(id);
+    return { deleted: true };
   }
 }

@@ -37,7 +37,7 @@ export class MessagesController {
   }
 
   @Patch('/read')
-  read(id: string, @Body() updateMessageDto: ReadMessageDto) {
+  read(@Body() updateMessageDto: ReadMessageDto) {
     return this.commandBus.execute(new ReadMessagesCommand(updateMessageDto.messageIds))
   }
 

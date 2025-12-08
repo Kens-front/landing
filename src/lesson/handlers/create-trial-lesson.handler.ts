@@ -140,6 +140,14 @@ export class CreateTrialLessonHandler implements ICommandHandler<CreateTrialLess
       
       this.eventBus.publish(new LessonCompleteEvent([mentor.userId, ...command.createLessonDto.studentIds]));
 
+      const inputs = [
+        {component: 'input', required: true, name: 'name'},
+        {component: 'input', required: true, name: 'email'},
+        {component: 'input', required: true, name: 'inn'},
+        {component: 'select', required: true, name: 'works'},
+        {component: 'input', required: true, name: 'documents'},
+        {component: 'textarea', required: true, name: 'message'},
+      ]
 
       return createLesson;
     }

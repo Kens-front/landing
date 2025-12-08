@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CqrsModule } from '@nestjs/cqrs';
 import { MessagesService } from './messages.service';
 import { MessagesController } from './messages.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -15,7 +16,7 @@ const handlers = [
   ReadMessagesHandler
 ]
 @Module({
-  imports: [TypeOrmModule.forFeature([Message, Chat, User])],
+  imports: [TypeOrmModule.forFeature([Message, Chat, User]), CqrsModule],
   controllers: [MessagesController],
   providers: [MessagesService,...handlers],
 })

@@ -1,3 +1,8 @@
+import { ArrayNotEmpty, IsArray, IsInt } from 'class-validator';
+
 export class CreateChatDto {
-    userIds: number []
- }
+    @IsArray()
+    @ArrayNotEmpty()
+    @IsInt({ each: true })
+    userIds: number[];
+}

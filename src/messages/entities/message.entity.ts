@@ -18,7 +18,7 @@ export class Message {
     text: string
 
     @ManyToOne(() => Chat, (chat) => chat.messages)
-    chat: Message
+    chat: Chat
 
     @Column()
     chatId: number
