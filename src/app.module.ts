@@ -22,6 +22,7 @@ import { ChatModule } from './chat/chat.module';
 import { MessagesModule } from './messages/messages.module';
 import { AppGateway } from './app.gateway';
 import { GatewyModul } from './websocket/websocket.gateway';
+import { AnaliticsModule } from './analitics/analitics.module';
 
 @Module({
   imports: [
@@ -35,7 +36,7 @@ import { GatewyModul } from './websocket/websocket.gateway';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, MentorPayoutModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule],
+  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, MentorPayoutModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule],
   controllers: [AppController],
   providers: [AppService ],
  

@@ -44,7 +44,7 @@ export class StudentProfile {
     @JoinColumn()
     learn_direction: LearnDirection
 
-    @OneToMany(() => Payment, (payment) => payment.student)
+    @OneToMany(() => Payment, (payment) => payment.student, {eager: true})
     payments: Payment []
 
     @ManyToMany(() => Lesson, (lesson) => lesson.students, {eager: true})

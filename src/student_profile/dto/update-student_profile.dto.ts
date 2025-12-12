@@ -18,4 +18,7 @@ export class UpdateStudentProfileDto extends PartialType(CreateStudentProfileDto
 
     @IsOptional()
     userId?: number
+
+    @IsOptional()
+    learn_directions: number []
 }

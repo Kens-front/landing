@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CqrsModule } from '@nestjs/cqrs';
 import { LessonService } from './lesson.service';
 import { LessonController } from './lesson.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -28,7 +29,7 @@ const handlers = [
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout])],
+  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout]), CqrsModule],
   controllers: [LessonController],
   providers: [LessonService, LessonSubscriber, ...handlers],
 })

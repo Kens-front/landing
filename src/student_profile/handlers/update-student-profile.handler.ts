@@ -9,6 +9,7 @@ import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-pro
 import { CreateChatHandler } from "src/chat/handlers/create-chat.handler";
 import { CreateChatCommand } from "src/chat/commands/create-chat.command";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
+import { CreateChatEvent } from "src/chat/events/create-chat.event";
 
 
 
@@ -32,7 +33,7 @@ export class UpdateStudentProfileHandler implements ICommandHandler<UpdateStuden
         if (command.updateStudentProfileDto.mentorId) {
             const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(command.updateStudentProfileDto.mentorId))
             studentProfile.mentor = mentor
-            this.eventBus.publish(new CreateChatCommand({userIds: [studentProfile.userId, mentor.userId]}))
+            this.eventBus.publish(new CreateChatEvent( [studentProfile.userId, mentor.userId]))
         }
  
 

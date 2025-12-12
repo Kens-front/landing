@@ -1,15 +1,14 @@
 import { CommandHandler, ICommandHandler, QueryBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In,  Not } from 'typeorm';
-import { ConflictException, HttpException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { HttpException } from '@nestjs/common';
 import { UpdateLessonCommand } from '../commands/update-lesson.command';
 import { Lesson, LESSON_STATUS } from '../entities/lesson.entity';
 import { StudentProfile } from 'src/student_profile/entities/student_profile.entity';
 import { GetMentorProfileQuery } from 'src/mentor_profile/queries/get-mentor-profile.query';
 import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
 import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
-import { addMinutesToTime, formatDateToISO, parseISOToDate } from 'src/common';
-// Функция для форматирования даты в ISO 8601
+// Only status/info updates live here; schedule updates happen via create/set handlers
 
 
 @CommandHandler(UpdateLessonCommand)
@@ -43,7 +42,6 @@ export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand>
       lesson.record_link = command.updateLessonDto.record_link;
       lesson.rating = command.updateLessonDto.rating;
  
-
       return transactionalEntityManager.save(Lesson, lesson);
     });
   }

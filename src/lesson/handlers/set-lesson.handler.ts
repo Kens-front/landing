@@ -2,13 +2,13 @@ import { CommandHandler, EventBus, ICommandHandler, QueryBus } from "@nestjs/cqr
 import { SetLessonCommand } from "../commands/set-lesson.command";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Lesson, LESSON_STATUS, LESSON_TYPES } from "../entities/lesson.entity";
-import { In, LessThan, LessThanOrEqual, MoreThan, MoreThanOrEqual, Repository } from "typeorm";
+import { In, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
-import { ConflictException, HttpException, BadRequestException } from "@nestjs/common";
+import { ConflictException, HttpException, BadRequestException, NotFoundException } from "@nestjs/common";
 import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-profile.query";
 import { LESSON_DURATION } from "src/payment/types";
 import { MentorAvailability } from "src/mentor-availability/entities/mentor-availability.entity";
-import { addMinutesToTime, formatDateToISO, parseISOToDate } from "src/common";
+import { addMinutesToTime, formatDateToISO } from "src/common";
 import { LessonCompleteEvent } from "../events/lesson-completed.event";
 
 @CommandHandler(SetLessonCommand)
@@ -17,13 +17,13 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         @InjectRepository(Lesson) private readonly lessons: Repository<Lesson>,
         @InjectRepository(StudentProfile)
         private readonly studentProfileRepository: Repository<StudentProfile>,
-        private queryBus: QueryBus,
-        private eventBus: EventBus,
+        private readonly queryBus: QueryBus,
+        private readonly eventBus: EventBus,
         @InjectRepository(MentorAvailability) private readonly availabilityRepo: Repository<MentorAvailability>,
     ){}
 
     async execute(command: SetLessonCommand): Promise<any> {
-      let lesson = await this.findLesson(command);
+      const lesson = await this.findLesson(command);
       if (!lesson) {
           throw new HttpException('not found lesson', 404);
       }
@@ -36,26 +36,25 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         throw new BadRequestException('date and start_time are required');
       }
 
-
       const end_time = addMinutesToTime(start, lesson.duration);
       const startDateTime = formatDateToISO(date, start);
       const endDateTime = formatDateToISO(date, end_time);
 
-      // Строим запрос на пересечения
       let qb = this.lessons
         .createQueryBuilder('lesson')
         .leftJoin('lesson.students', 'student')
-        .where(
-          '(lesson.mentorId = :mentorId OR student.userId IN (:...studentIds))',
-          { mentorId: command.setLEssonDto.mentorId, studentIds: command.setLEssonDto.studentIds },
-        )
-        .andWhere('lesson.date = :date', { date })
-        .andWhere(
-          ':start < lesson.end_time AND :end > lesson.start_time',
-          { start, end: end_time },
-        );
+        .where('lesson.date = :date', { date })
+        .andWhere(':start < lesson.end_time AND :end > lesson.start_time', { start, end: end_time });
 
-      // Исключаем текущий урок ТОЛЬКО если он уже существует (имеет ID)
+      if (lesson.lesson_type === LESSON_TYPES.TRIAL) {
+        qb = qb.andWhere('(lesson.mentorId = :mentorId OR student.userId IN (:...studentIds))', {
+          mentorId: command.setLEssonDto.mentorId,
+          studentIds: command.setLEssonDto.studentIds,
+        });
+      } else {
+        qb = qb.andWhere('student.userId IN (:...studentIds)', { studentIds: command.setLEssonDto.studentIds });
+      }
+
       if (lesson.id) {
         qb = qb.andWhere('lesson.id != :lessonId', { lessonId: lesson.id });
       }
@@ -66,12 +65,10 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         throw new ConflictException('Time slot is not available for mentor or students');
       }
 
-      // Проверяем вхождение в доступность ментора
       const availability = await this.availabilityRepo.find({
-        where: { mentorProfileId: mentor.id },
+        where: { mentorProfileId: mentor.id, date },
       });
       const fitsAvailability = availability.some((slot) => {
-        // Теперь slot.start и slot.end уже в ISO формате (Date объекты)
         const slotStart = new Date(`${slot.date}T${slot.start}`);
         const slotEnd = new Date(`${slot.date}T${slot.end}`);
         return slotStart.getTime() <= startDateTime.getTime() && slotEnd.getTime() >= endDateTime.getTime();
@@ -80,32 +77,35 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         throw new ConflictException('Lesson is outside mentor availability');
       }
 
-
       const createdLesson = await this.lessons.manager.transaction(async (transactionalEntityManager) => {
         if (lesson.lesson_type === LESSON_TYPES.TRIAL) {
-          const foundSlot = await this.availabilityRepo.findOne({where: {
-            start: LessThanOrEqual(lesson.start_time),
-            end: MoreThanOrEqual(end_time)
-          }})
-  
-  
-          // Выполняем операции в транзакции
+          const foundSlot = await this.availabilityRepo.findOne({
+            where: {
+              mentorProfileId: mentor.id,
+              start: LessThanOrEqual(lesson.start_time),
+              end: MoreThanOrEqual(end_time),
+              date,
+            },
+          });
+
+          if (!foundSlot) {
+            throw new NotFoundException('Availability slot not found for mentor');
+          }
+
           const beforeSlot = this.availabilityRepo.create({
             mentorProfileId: mentor.id,
             date: foundSlot.date,
             start: foundSlot.start,
-            end: lesson.start_time, // Исправляем end на start_time урока
+            end: lesson.start_time,
           });
 
           const afterSlot = this.availabilityRepo.create({
             mentorProfileId: mentor.id,
             date: foundSlot.date,
-            start: end_time, // Исправляем start на end_time урока
+            start: end_time,
             end: foundSlot.end,
           });
 
-
-          // Сохраняем новые слоты
           if (foundSlot.start !== lesson.start_time) {
             await transactionalEntityManager.save(MentorAvailability, beforeSlot);
           }
@@ -113,26 +113,21 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
             await transactionalEntityManager.save(MentorAvailability, afterSlot);
           }
 
-          // Удаляем старый слот
           await transactionalEntityManager.delete(MentorAvailability, { id: foundSlot.id });
         }
 
-
-        // Не изменяем цену и статус здесь
         lesson.date = date;
         lesson.start_time = start;
         lesson.end_time = end_time;
         lesson.students = students;
-        lesson.mentorId = mentor.id
+        lesson.mentorId = mentor.id;
         lesson.notes = command.setLEssonDto.notes;
-        lesson.status = LESSON_STATUS.PLANNED
-  
+        lesson.status = LESSON_STATUS.PLANNED;
 
         return transactionalEntityManager.save(Lesson, lesson);
       });
 
       this.eventBus.publish(new LessonCompleteEvent([mentor.userId, ...command.setLEssonDto.studentIds]));
- 
 
       return createdLesson;
     }
