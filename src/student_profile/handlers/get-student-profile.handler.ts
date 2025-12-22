@@ -16,14 +16,17 @@ export class GetStudentProfileHandler implements IQueryHandler<GetStudentProfile
         private queryBus: QueryBus
     ) {}
 
-    async execute(query: GetStudentProfileQuery): Promise<Omit<StudentProfile, 'learn_direction'> & { learn_direction: number}> {
+    async execute(query: GetStudentProfileQuery): Promise<Omit<StudentProfile, 'learn_direction'> & { learn_direction: number, fullname: string}> {
    
-        const student = await this.studentProfile.findOne({where: {userId: query.userId}, relations: ['mentor']})
-
+        const student = await this.studentProfile.findOne({where: {userId: query.userId}, relations: ['mentor', 'learn_direction']})
+        
         const {id, student_profile, ...user} = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.userId}`))
         
         return {
-            ...student, learn_direction: student.learn_direction?.id, mentorId: student.mentor?.userId
+            ...student, 
+            learn_direction: student?.learn_direction?.id, 
+            mentorId: student.mentor?.userId,
+            fullname: 'student.mentor?.fullname',
         }
     }
 }

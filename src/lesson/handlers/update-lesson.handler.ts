@@ -37,9 +37,9 @@ export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand>
     return this.lessonRepository.manager.transaction(async (transactionalEntityManager) => {
       lesson.status = command.updateLessonDto.status;
       lesson.notes = command.updateLessonDto.notes;
-      lesson.fine_percent = command.updateLessonDto.fine_percent;
-      lesson.lesson_link = command.updateLessonDto.lesson_link;
-      lesson.record_link = command.updateLessonDto.record_link;
+      lesson.finePercent = command.updateLessonDto.finePercent;
+      lesson.lessonLink = command.updateLessonDto.lessonLink;
+      lesson.recordLink = command.updateLessonDto.recordLink;
       lesson.rating = command.updateLessonDto.rating;
  
       return transactionalEntityManager.save(Lesson, lesson);

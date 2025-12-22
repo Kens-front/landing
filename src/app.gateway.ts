@@ -1,48 +1,54 @@
 // src/gateway/main.gateway.ts
-import { WebSocketGateway, WebSocketServer, OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
+import {
+  WebSocketGateway,
+  WebSocketServer,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
+} from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Global, Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { JwtPort } from './jwt/jwt.service';
 
-@Global()
+@WebSocketGateway({
+  cors: { origin: '*'},
+  transports: ['websocket'],
+})
 @Injectable()
-@WebSocketGateway({ cors: true })
-export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class AppGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
+  constructor(private jwtPort: JwtPort){}
+
   @WebSocketServer()
   server: Server;
 
-  // Хранилище: userId → socketId (или наоборот)
-  private userSockets = new Map<string, string>();
+  private readonly logger = new Logger(AppGateway.name);
 
   async handleConnection(client: Socket) {
-    const userId = client.handshake.query.userId as string;
-    if (!userId) {
+    const id = client.handshake.auth?.id;
+
+    if (!id) {
       client.disconnect(true);
       return;
     }
 
-    client.data.userId = userId;
-    this.userSockets.set(userId, client.id);
-    client.join(`user:${userId}`);
-    console.log(`User ${userId} connected`);
+ 
+    client.data.userId = id;
+    client.join(`user:${id}`);
+    console.log(`user:${id}`)
   }
 
   handleDisconnect(client: Socket) {
     const userId = client.data.userId;
-    if (userId) {
-      this.userSockets.delete(userId);
-    }
+    console.log('disconect', client.data.userId)
   }
 
-  // Утилита для отправки сообщения пользователю из любого сервиса
+  /** Отправка пользователю (во все его вкладки) */
   sendToUser(userId: string, event: string, payload: any) {
-    const socketId = this.userSockets.get(userId);
-    if (socketId) {
-      console.log(socketId);
-      this.server.to(socketId).emit(event, payload);
-    }
+    this.server.to(`user:${userId}`).emit(event, payload);
   }
 
-  // Утилита для broadcast в комнату
+  /** Broadcast в любую комнату */
   broadcastToRoom(room: string, event: string, payload: any) {
     this.server.to(room).emit(event, payload);
   }

@@ -3,7 +3,7 @@ import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity
 import { Payment } from "src/payment/entities/payment.entity";
 import { LESSON_DURATION } from "src/payment/types";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
-import { Column, Entity, JoinColumn, ManyToMany, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 export enum LESSON_STATUS {
     AVAILABLE = 'available',
     PLANNED = 'planned',
@@ -45,58 +45,79 @@ export class Lesson {
     @Column({type: 'varchar', length: 10, nullable: true})
     date: string
 
-    @Column({type: 'enum', enum: LESSON_DURATION, default: LESSON_DURATION.MIN})
-    duration: LESSON_DURATION
+   
+  @Column({
+    type: 'enum',
+    enum: LESSON_DURATION,
+    default: LESSON_DURATION.MIN,
+  })
+  duration: LESSON_DURATION;
 
-    @Column({default: LESSON_STATUS.AVAILABLE, nullable: true})
-    status: string
+  @Column({
+    type: 'enum',
+    enum: LESSON_STATUS,
+    default: LESSON_STATUS.AVAILABLE,
+  })
+  status: LESSON_STATUS;
 
-    @Column({type: 'enum', enum: LESSON_TYPES, default: LESSON_TYPES.BASE})
-    lesson_type: LESSON_TYPES
+  @Column({
+    type: 'enum',
+    enum: LESSON_TYPES,
+    default: LESSON_TYPES.BASE,
+  })
+  lessonType: LESSON_TYPES;
 
-    @Column({type: 'enum', enum: LESSON_PAYOUTS, default: LESSON_PAYOUTS.PENDING})
-    lesson_payout: LESSON_PAYOUTS
+  @Column({
+    type: 'enum',
+    enum: LESSON_PAYOUTS,
+    default: LESSON_PAYOUTS.PENDING,
+  })
+  lessonPayoutStatus: LESSON_PAYOUTS;
 
-    @Column({default: 0})
-    price: number
+  /** Цена занятия в копейках */
+  @Column({ type: 'int', default: 0 })
+  price: number;
 
-    @Column({ default: 0 })
-    mentorPayout: number
+  /** Выплата ментору в копейках */
+  @Column({ type: 'int', default: 0 })
+  mentorPayoutAmount: number;
 
-    @Column({default: 0})
-    fine_percent: number
+  @Column({ type: 'int', default: 0 })
+  finePercent: number;
 
-    
-    @Column({nullable: true})
-    lesson_link: string | null
+  @Column({ type: 'text', nullable: true })
+  lessonLink: string | null;
 
-    
-    @Column({nullable: true})
-    record_link: string | null
+  @Column({ type: 'text', nullable: true })
+  recordLink: string | null;
 
-    @Column({type: 'text', nullable: true})
-    notes: string
+  @Column({ type: 'text', nullable: true })
+  notes: string | null;
 
-    @ManyToMany(() => StudentProfile, (student) => student.lessons)
-    students: StudentProfile []
+  @ManyToMany(() => StudentProfile, (student) => student.lessons)
+  @JoinTable({
+    name: 'lesson_students',
+    joinColumn: { name: 'lessonId' },
+    inverseJoinColumn: { name: 'studentId' },
+  })
+  students: StudentProfile[];
 
-    @ManyToOne(() => MentorProfile, (mentor) => mentor.lessons)
-    mentor: MentorProfile
-    
-    @ManyToOne(() => Payment, (payment) => payment.lessons)
-    @JoinColumn()
-    payment: Payment
+  @ManyToOne(() => MentorProfile, (mentor) => mentor.lessons, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  mentor: MentorProfile;
 
-    @Column({nullable: true})
-    mentorId: number
+  @ManyToOne(() => Payment, (payment) => payment.lessons, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  payment: Payment | null;
 
-    @Column({default: 5, nullable: true})
-    rating: number
+  @OneToOne(() => MentorPayout, (payout) => payout.lesson)
+  payout: MentorPayout;
 
-    @OneToOne(() => MentorPayout, (payout) => payout.lesson)
-    @JoinColumn()
-    payout: MentorPayout
-
- 
+  @Column({ type: 'int', nullable: true })
+  rating: number | null;
 
 }

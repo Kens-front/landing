@@ -20,12 +20,13 @@ export class MentorProfile {
     level: MENTOR_TYPES
 
     @OneToOne(() => User, (user) => user.mentor_profile)
+    @JoinColumn({ name: 'userId' })
     user: User
 
-    @OneToMany(() => StudentProfile, (student) => student.mentor, {eager: true  })
+    @OneToMany(() => StudentProfile, (student) => student.mentor)
     students: StudentProfile[]
 
-    @ManyToMany(() => LearnDirection, (direction) => direction.mentors, {eager: true })
+    @ManyToMany(() => LearnDirection, (direction) => direction.mentors)
     @JoinTable()
     learn_directions: LearnDirection[]
 
@@ -37,9 +38,6 @@ export class MentorProfile {
 
     @Column()
     userId: number
-
-    @Column()
-    fullname: string
 
     @OneToMany(() => MentorPayout, (payout) => payout.mentor)
     payouts: MentorPayout []

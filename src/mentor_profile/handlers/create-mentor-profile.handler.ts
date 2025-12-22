@@ -14,27 +14,34 @@ import { LearnDirection } from "src/learn_direction/entities/learn_direction.ent
 @CommandHandler(CreateMentorProfileCommand)
 export class CreateMentorProfileHandler implements ICommandHandler<CreateMentorProfileCommand> {
     constructor(
+        @InjectRepository(MentorProfile) private readonly mentorRepo: Repository<MentorProfile>,
+        @InjectRepository(LearnDirection) private readonly directionRepo: Repository<LearnDirection>,
         private queryBus: QueryBus,
-        @InjectRepository(MentorProfile) private readonly mentor: Repository<MentorProfile>,
-        @InjectRepository(LearnDirection) private readonly learnDirection: Repository<LearnDirection>,
     ) {}
-        
 
     async execute(command: CreateMentorProfileCommand): Promise<MentorProfile> {
+        const { userId, learn_directions } = command.createMentorProfileDto;
 
-        const stringId = command.createMentorProfileDto.userId.toString()
-        const user = await this.queryBus.execute<GetUserBy, User | null>(new GetUserBy(USER_PARAMS.ID, stringId))
-        const learn_directions = await this.learnDirection.find({where: {
-            id: In(command.createMentorProfileDto.learn_directions)
-        }})
-        const mentor = this.mentor.create()
+        const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, userId.toString()));
 
-        mentor.user = user;
-        mentor.learn_directions = learn_directions;
-        mentor.userId = user.id
+        if (!user) {
+            throw new Error("User not found");
+        }
 
-        mentor.fullname = `${user.first_name} ${user.last_name}`
+        if (user.student_profile) {
+            throw new Error("User already has a student profile");
+        }
 
-        return this.mentor.save(mentor)
+        const directions = await this.directionRepo.find({
+            where: { id: In(learn_directions) }
+        });
+
+        const profile = this.mentorRepo.create({
+            user,
+            userId,
+            learn_directions: directions,
+        });
+
+        return this.mentorRepo.save(profile);
     }
 }

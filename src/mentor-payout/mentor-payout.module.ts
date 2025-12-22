@@ -11,8 +11,8 @@ const handlers = [
   GetMentorPayoutsHandler
 ]
 @Module({
-  imports: [TypeOrmModule.forFeature([MentorPayout])],
-  controllers: [MentorPayoutController],
-  providers: [MentorPayoutService, ...handlers],
+  imports: [],
+  controllers: [ ],
+  providers: [ ],
 })
 export class MentorPayoutModule {}

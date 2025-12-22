@@ -13,57 +13,95 @@ import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity
 import { LessonCompleteEvent } from "src/lesson/events/lesson-completed.event";
 
 
-@QueryHandler(GetUsersQuery) 
+@QueryHandler(GetUsersQuery)
 export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
-    constructor(
-        @InjectRepository(StudentProfile) private readonly studentProfile: Repository<StudentProfile>,
-        @InjectRepository(User) private readonly user: Repository<User>,
-        private queryBus: QueryBus,
-        private eventBus: EventBus
-    ) {}
+  constructor(
+    @InjectRepository(User) private readonly userRepo: Repository<User>,
+    private readonly queryBus: QueryBus,
+  ) {}
 
-    private userFiltres: Record<RoleList, (pararms: {userId: number, role: RoleList,}) => Promise<User []>> = {
-        [RoleList.ADMIN]: async (pararms) => this.user.find({where: {id: pararms.userId, ...pararms}}),
+  async execute(query: GetUsersQuery): Promise<User[]> {
+    const { requester, params } = query;
+    const { userId, role, status, mentorId } = params || {};
 
-        [RoleList.MENTOR]: async (pararms) => {
-            const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(pararms.userId));
-            const profiles = await this.studentProfile.find({where: {mentorId: mentor.id}});
-            const studentIds = profiles.map(profile => profile.userId);
-            const users = await this.user.find({where: {id: In(studentIds)}, relations: ['student_profile']})
- 
-            return users;
-        },
+    // Базовый query builder
+    const qb = this.userRepo
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.student_profile', 'student_profile')
+      .leftJoinAndSelect('user.mentor_profile', 'mentor_profile')
+      .leftJoinAndSelect('user.chats', 'chats')
+      .loadRelationCountAndMap(
+        'mentor_profile.students_count', // как будет называться поле в результирующем объекте
+        'mentor_profile.students',       // какую связь считаем
+      );
+      ;
 
-        [RoleList.STUDENT]: async (pararms) => {
-            return this.user.find({where: {id: pararms.userId, ...pararms}})
+    // ---------- Ролевое ограничение доступа ----------
+    switch (requester.role) {
+      case RoleList.ADMIN:
+        // Админ видит всех, без доп. ограничений
+        break;
+
+      case RoleList.MENTOR: {
+        // Ментор видит только своих студентов
+
+        // Получаем профиль ментора по userId
+        const mentorProfile = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(
+          new GetMentorProfileQuery(requester.id),
+        );
+
+        if (!mentorProfile) {
+          // На всякий случай – если роль MENTOR есть, а профиля ещё нет
+          return [];
         }
+
+        qb.innerJoin('user.student_profile', 'sp_for_scope')
+          .andWhere('sp_for_scope.mentorId = :mentorIdScope', {
+            mentorIdScope: mentorProfile.id,
+          });
+
+        break;
+      }
+
+      case RoleList.STUDENT:
+        // Студент видит только себя, игнорируем внешние фильтры по id
+        qb.andWhere('user.id = :currentUserId', { currentUserId: requester.id });
+        break;
+
+      default:
+        // На всякий пожарный – никакого доступа
+        return [];
     }
 
-    async execute(query: GetUsersQuery): Promise<User []> {
-        console.log(query.params);
-         
-        const {mentorId, ...params} = query.params
-        const additionalParams: Partial<any> = {};
+    // ---------- Фильтры из query-параметров (если есть) ----------
 
-        if (query.params.mentorId) {
-            const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(query.params.mentorId));
-            additionalParams.student_profile = { mentorId: mentor.id };
-        }
-
-        console.log(additionalParams)
-        if (!query.params.userId) {
-            return this.user.find({relations: ['chats'], where: {...params, ...additionalParams}});
-        }
-        
-        const user = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.params.userId}`))
-
-        if (!user) {
-            throw new HttpException('not found user', 404);
-        }
- 
-        console.log(additionalParams)
-        return this.user.find({where: {id: query.params.userId, ...params, ...additionalParams, }})
+    // Фильтр по конкретному пользователю (для админа/ментора)
+    if (userId) {
+      qb.andWhere('user.id = :filterUserId', { filterUserId: userId });
     }
 
- 
+    if (role) {
+      qb.andWhere('user.role = :filterRole', { filterRole: role });
+    }
+
+    if (status) {
+      qb.andWhere('user.status = :filterStatus', { filterStatus: status });
+    }
+
+    // mentorId как внешний фильтр (например, админ хочет увидеть студентов конкретного ментора)
+    // Для АДМИНА: можно использовать mentorId из query
+    // Для МЕНТОРА: игнорируем чужой mentorId, оставляем только его scope
+    if (mentorId && requester.role === RoleList.ADMIN) {
+      qb.innerJoin('user.student_profile', 'sp_for_filter', 'sp_for_filter.mentorId = :filterMentorId', {
+        filterMentorId: mentorId,
+      });
+    }
+
+    // Здесь можно добавить пагинацию:
+    // if (params.limit) qb.take(params.limit);
+    // if (params.offset) qb.skip(params.offset);
+
+    const users = await qb.getMany();
+    return users;
+  }
 }

@@ -46,7 +46,7 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         .where('lesson.date = :date', { date })
         .andWhere(':start < lesson.end_time AND :end > lesson.start_time', { start, end: end_time });
 
-      if (lesson.lesson_type === LESSON_TYPES.TRIAL) {
+      if (lesson.lessonType === LESSON_TYPES.TRIAL) {
         qb = qb.andWhere('(lesson.mentorId = :mentorId OR student.userId IN (:...studentIds))', {
           mentorId: command.setLEssonDto.mentorId,
           studentIds: command.setLEssonDto.studentIds,
@@ -73,12 +73,12 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         const slotEnd = new Date(`${slot.date}T${slot.end}`);
         return slotStart.getTime() <= startDateTime.getTime() && slotEnd.getTime() >= endDateTime.getTime();
       });
-      if (!fitsAvailability && lesson.lesson_type === LESSON_TYPES.TRIAL) {
+      if (!fitsAvailability && lesson.lessonType === LESSON_TYPES.TRIAL) {
         throw new ConflictException('Lesson is outside mentor availability');
       }
 
       const createdLesson = await this.lessons.manager.transaction(async (transactionalEntityManager) => {
-        if (lesson.lesson_type === LESSON_TYPES.TRIAL) {
+        if (lesson.lessonType === LESSON_TYPES.TRIAL) {
           const foundSlot = await this.availabilityRepo.findOne({
             where: {
               mentorProfileId: mentor.id,
@@ -120,7 +120,7 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
         lesson.start_time = start;
         lesson.end_time = end_time;
         lesson.students = students;
-        lesson.mentorId = mentor.id;
+        lesson.mentor = mentor
         lesson.notes = command.setLEssonDto.notes;
         lesson.status = LESSON_STATUS.PLANNED;
 

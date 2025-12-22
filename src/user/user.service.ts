@@ -17,9 +17,7 @@ export class UserService {
     private commandBus: CommandBus,
     @InjectRepository(User) private readonly userRepository: Repository<User>
   ) {}
-  findAll(params: {role: RoleList, userId: number, mentorId: number}) {
-    return this.queryBus.execute(new GetUsersQuery(params));
-  }
+ 
 
   create(createUserDto: CreateUserDto) {
     return `This action returns all user`;

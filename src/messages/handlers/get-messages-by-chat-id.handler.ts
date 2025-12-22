@@ -10,6 +10,21 @@ export class GetMessagesByChatIdHandler implements IQueryHandler<GetMessagesByCh
     constructor(@InjectRepository(Message) private readonly message: Repository<Message>) {}
 
     async execute(query: GetMessagesByChatIdQuery): Promise<any> {
-        return this.message.find({where: {chatId: query.chatId}, order: {createdAt: 'ASC'}})
+ 
+        const message = this.message.createQueryBuilder('message')
+            .leftJoin('message.sender', 'sender')
+            .select([
+                'message.id',
+                'message.text',
+                'message.createdAt',
+                'message.status',
+                'message.readAt',
+                'sender.fullname',
+                'sender.id',
+            ])
+            .where('message.chatId = :chatId', { chatId: query.chatId })
+            .orderBy('message.createdAt', 'ASC')
+            .getMany();
+        return message
     }
 }

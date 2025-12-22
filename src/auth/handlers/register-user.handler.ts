@@ -54,42 +54,67 @@ const PROFILES_DATA: Partial<Record<RoleList, (dto: ProfileDto) => ProfileDto>> 
 @CommandHandler(RegisterUserCommand)
 export class RegisterUserHandler implements ICommandHandler<RegisterUserCommand> {
     constructor(
-        @InjectRepository(User) private readonly user: Repository<User>,
+        @InjectRepository(User) private readonly userRepo: Repository<User>,
         private commandBus: CommandBus,
         private queryBus: QueryBus,
-        private readonly entityManage: EntityManager,
     ) {}
 
-    
-    async execute(command: RegisterUserCommand): Promise<User> {
-        
-        const candidate = await this.queryBus.execute(new GetUserBy(USER_PARAMS.LOGIN, command.user.login));
+    async execute(command: RegisterUserCommand): Promise<{ user: User; profile: any }> {
 
-        if (candidate) {
-            throw new HttpException('Уже занятно', 400);
+        const { user } = command;
+
+        // 1. Проверка уникальности
+        const existing = await this.queryBus.execute(new GetUserBy(USER_PARAMS.LOGIN, user.login));
+        if (existing) {
+            throw new HttpException('Пользователь с таким логином уже существует', 400);
         }
 
-        const hashPassword = await bcrypt.hash(command.user.password, 10);
+        // 2. Хэш
+        const hashedPassword = await bcrypt.hash(user.password, 10);
 
-        const user = this.user.create({...command.user, password: hashPassword});
+        // 3. Создаём и сохраняем пользователя
+        const entity = this.userRepo.create({
+            first_name: user.first_name,
+            last_name: user.last_name,
+            email: user.email,
+            phone: user.phone,
+            login: user.login,
+            password: hashedPassword,
+            role: user.role,
+            fullname: `${user.first_name} ${user.last_name}`
+        });
 
- 
-        const savedUser = await this.user.save(user);
+        const savedUser = await this.userRepo.save(entity);
 
-   
-        const profileCommand: ProfileCommandCreator = PROFILES[user.role];
-        
-        const profile = await this.commandBus.execute<Profile, MentorProfile | StudentProfile>(profileCommand(PROFILES_DATA[savedUser.role](
-            {
-                userId: savedUser.id,
-                learn_direction: command.user.learn_direction,
-                learn_directions: command.user.learn_directions
-            }
-        )))
+        // 4. Создаём профиль на основе роли
+        let profile = null;
 
-        return {
-            ...user,
-            ...profile,
+        switch (savedUser.role) {
+            case RoleList.STUDENT:
+                profile = await this.commandBus.execute(
+                    new CreateStudentProfileCommand({
+                        userId: savedUser.id,
+                        learn_direction: user.learn_direction,
+                    }),
+                );
+                break;
+
+            case RoleList.MENTOR:
+                profile = await this.commandBus.execute(
+                    new CreateMentorProfileCommand({
+                        userId: savedUser.id,
+                        learn_directions: user.learn_directions,
+                    }),
+                );
+                break;
+
+            case RoleList.ADMIN:
+                profile = await this.commandBus.execute(
+                    new CreateAdminCommand()
+                );
+                break;
         }
+
+        return { user: savedUser, profile };
     }
 }

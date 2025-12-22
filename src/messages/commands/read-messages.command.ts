@@ -1,5 +1,5 @@
 
 
 export class ReadMessagesCommand {
-    constructor(public messageIds: number []) {}
+    constructor(public chatId: number, public lastMessageId: number, public userId: number) {}
 }

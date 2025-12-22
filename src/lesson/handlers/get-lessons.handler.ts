@@ -13,48 +13,59 @@ import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity
 
  
 
-
 @QueryHandler(GetLessonsQuery)
 export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
-    constructor(
-        @InjectRepository(Lesson) private readonly lesson: Repository<Lesson>,
-        private queryBus: QueryBus
-    ) {}
+  constructor(
+    @InjectRepository(Lesson)
+    private readonly lessonRepo: Repository<Lesson>,
 
-    private lessonFilter: Record<RoleList, (params: ILessonQuery) => Promise<Lesson []>> = {
-        admin: (params) => {
-            const {userId, ...query} = params
- 
+    private readonly queryBus: QueryBus,
+  ) {}
 
-            return this.lesson.find({relations: ['payment', 'students', 'mentor'], where: { date: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date || this.endDate()))}})
-        },
-        mentor: async (params) => {
-            const {userId, ...query} = params
-            const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(userId))
-            return this.lesson.find({relations: ['payment', 'students', 'mentor'], where: {mentorId: mentor.id,  date: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date || this.endDate()))}})
-        },
-        student: (params) => { 
-            const {userId, ...query} = params
-            return this.lesson.find({relations: ['payment', 'students', 'mentor'], where: {students: {userId: userId}, date: MoreThanOrEqual(params.start_date)}})
-        }
-    }
-    async execute(query: GetLessonsQuery): Promise<Lesson []> {
+  async execute(query: GetLessonsQuery): Promise<Lesson[]> {
+    const { userId, start_date, end_date } = query.params;
 
-        if (!query.params.userId) {
-            return this.lesson.find({relations: ['payment', 'students', 'mentor'], where: {date: MoreThanOrEqual(query.params.start_date)}});
-        }
+    const qb = this.lessonRepo
+      .createQueryBuilder('lesson')
+      .leftJoinAndSelect('lesson.mentor', 'mentor')
+      .leftJoinAndSelect('lesson.students', 'students')
+      .leftJoinAndSelect('lesson.payment', 'payment')
+      .where('lesson.date >= :start', {
+        start: start_date,
+      });
 
-        const user = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${query.params.userId}`))
-
-        if (!user) {
-            throw new HttpException('not found user', 404);
-        }
-        return this.lessonFilter[user.role](query.params)
+    if (end_date) {
+      qb.andWhere('lesson.date <= :end', { end: end_date });
     }
 
-    private endDate() {
-        const endDate = new Date()
-        endDate.setHours(148);
-        return endDate.toISOString().split('T')[0];
+    if (!userId) {
+      return qb.getMany();
     }
+
+    const user = await this.queryBus.execute<GetUserBy, User>(
+      new GetUserBy(USER_PARAMS.ID, String(userId)),
+    );
+
+    if (!user) {
+      throw new HttpException('User not found', 404);
+    }
+
+    switch (user.role) {
+      case 'admin':
+        break;
+
+      case 'mentor':
+        qb.andWhere('mentor.userId = :userId', { userId });
+        break;
+
+      case 'student':
+        qb.andWhere('students.userId = :userId', { userId });
+        break;
+
+      default:
+        throw new HttpException('Forbidden role', 403);
+    }
+
+    return qb.getMany();
+  }
 }

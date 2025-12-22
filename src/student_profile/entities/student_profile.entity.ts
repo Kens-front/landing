@@ -22,15 +22,16 @@ export class StudentProfile {
 
     @Column({
         type: 'enum',
-        enum: MENTOR_TYPES,
-        default: MENTOR_TYPES.JUNIOR 
+        enum: STUDENT_LEVELS,
+        default: STUDENT_LEVELS.JUNIOR 
     })
-    level: MENTOR_TYPES
+    level: STUDENT_LEVELS
 
     @Column({default: 0})
     amount_lessons: number
 
     @OneToOne(() => User, (user) => user.student_profile)
+    @JoinColumn({ name: 'userId' })
     user: User
 
     @ManyToOne(() => MentorProfile, (mentor) => mentor.students, { cascade : true})
@@ -48,18 +49,10 @@ export class StudentProfile {
     payments: Payment []
 
     @ManyToMany(() => Lesson, (lesson) => lesson.students, {eager: true})
-    @JoinTable({
-        name: 'lesson_students', // Уникальное имя для промежуточной таблицы
-        joinColumn: { name: 'lessonId', referencedColumnName: 'id' },
-        inverseJoinColumn: { name: 'studentId', referencedColumnName: 'id' },
-      })
     lessons: Lesson []
 
     @Column()
     userId: number
-
-    @Column({nullable: true})
-    fullname: string
 
     @OneToMany(() => Homework, (homework) => homework.student)
     homeworks: Homework []

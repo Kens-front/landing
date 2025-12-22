@@ -21,13 +21,13 @@ export class LoginUserHandler implements ICommandHandler<LoginUserCommand> {
         
 
         if (!candidate) {
-            throw new HttpException('no found', 404);
+            throw new HttpException('Такого пользователя не существует', 404);
         }
 
         const isComparePassword = await bcrypt.compare(command.user.password, candidate.password)
 
         if (!isComparePassword) {
-            throw new HttpException('no found password', 404);
+            throw new HttpException('Некорректный логин или пароль', 404);
         }
 
         const tokenData = {

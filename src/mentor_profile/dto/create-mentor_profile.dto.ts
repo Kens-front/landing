@@ -1,4 +1,4 @@
-import { IsArray, IsNumber, IsString } from "class-validator";
+import { IsArray, IsNumber, IsOptional, IsString } from "class-validator";
 import { MENTOR_TYPES } from "../types";
 export class CreateMentorProfileDto {
     @IsNumber()
@@ -8,5 +8,6 @@ export class CreateMentorProfileDto {
     learn_directions: number []
 
     @IsString()
-    level: MENTOR_TYPES
+    @IsOptional()
+    level?: MENTOR_TYPES
 }

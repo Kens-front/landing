@@ -13,7 +13,7 @@ export class CreateLessonDto {
 
     @IsOptional()
     @IsEnum(LESSON_TYPES)
-    lesson_type?: LESSON_TYPES
+    lessonType?: LESSON_TYPES
 
     @IsNumber()
     @IsOptional()
@@ -25,7 +25,7 @@ export class CreateLessonDto {
 
     @IsOptional()
     @IsNumber()
-    fine_percent?: number
+    finePercent?: number
 
     @IsOptional()
     notes?: string
@@ -37,6 +37,8 @@ export class CreateLessonDto {
     mentorId: number
 
     @IsOptional()
-    lesson_link?: string 
+    lessonLink?: string 
  
+    @IsOptional()
+    kind?: string 
 }

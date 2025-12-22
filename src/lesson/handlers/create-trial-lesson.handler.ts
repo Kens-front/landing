@@ -30,7 +30,7 @@ export class CreateTrialLessonHandler implements ICommandHandler<CreateTrialLess
 
       const lesson = this.lessons.create(command.createLessonDto);
       lesson.duration = LESSON_DURATION.MIN;
-      lesson.lesson_type = LESSON_TYPES.TRIAL;
+      lesson.lessonType = LESSON_TYPES.TRIAL;
       lesson.status = LESSON_STATUS.PLANNED;
 
       const mentor = await this.queryBus.execute(new GetMentorProfileQuery(mentorId));
@@ -112,7 +112,7 @@ export class CreateTrialLessonHandler implements ICommandHandler<CreateTrialLess
         lesson.start_time = start_time;
         lesson.end_time = end_time;
         lesson.students = students;
-        lesson.mentorId = mentor.id;
+        lesson.mentor = mentor;
         lesson.notes = command.createLessonDto.notes;
 
         return transactionalEntityManager.save(Lesson, lesson);

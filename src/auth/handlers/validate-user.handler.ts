@@ -8,6 +8,11 @@ export class ValidateUserHandler implements IQueryHandler<ValidateUserQuery> {
     constructor(private jwtService: JwtPort) {}
 
     async execute(query: ValidateUserQuery): Promise<any> {
-        return this.jwtService.verifayToken(query.token)
+        try {
+            const data = this.jwtService.verifayToken(query.token)
+            return data;
+        } catch {
+            return false;
+        }
     }
 }

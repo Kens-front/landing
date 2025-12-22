@@ -37,7 +37,7 @@ export class GenerateStudentFullnameSubscribe implements EntitySubscriberInterfa
     }
 
     async getFullName(entity: StudentProfile, manager: EntityManager) {
-        entity.fullname = `${entity.user.first_name} ${entity.user.last_name}`
+ 
 
         await manager.save(StudentProfile, entity)
     }

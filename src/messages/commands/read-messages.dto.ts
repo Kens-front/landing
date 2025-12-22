@@ -3,8 +3,11 @@ import { ArrayNotEmpty, IsArray, IsInt } from "class-validator";
 
 
 export class ReadMessageDto {
-    @IsArray()
-    @ArrayNotEmpty()
-    @IsInt({ each: true })
-    messageIds: number []
+    @IsInt()
+    chatId: number
+
+    @IsInt()
+    lastMessageId: number
+
+    userId: number
 }

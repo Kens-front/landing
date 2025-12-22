@@ -10,7 +10,7 @@ export class Chat {
     @ManyToMany(() => User, (user) => user.chats)
     users: User []
 
-    @OneToMany(() => Message, (message) => message.chat, {eager: true})
+    @OneToMany(() => Message, (message) => message.chat)
     messages: Message []
 
 }

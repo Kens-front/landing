@@ -10,10 +10,14 @@ import { LearnDirection } from 'src/learn_direction/entities/learn_direction.ent
 import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
 import { StudentProfile } from 'src/student_profile/entities/student_profile.entity';
 import { GetStudentProfilesByMentorIdHandler } from '../user/handlers/get-student-profiles-by-mentro-id.handler';
+import { GetUserFullHandler } from './handlers/get-user-full.handler';
+import { UpdateUserFullHandler } from './handlers/update-user-full.handler';
  
 const handlers = [
   GetUsersHandler,
   GetUserByHandler,
+  GetUserFullHandler,
+  UpdateUserFullHandler,
   UpdateUserHandler,
   GetStudentProfilesByMentorIdHandler
 ]

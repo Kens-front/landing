@@ -5,3 +5,9 @@ export enum MENTOR_TYPES {
     JUNIOR = 'junior',
     MIDDLE = 'middle',
 }
+
+export enum STUDENT_TYPES {
+    SENIOR = 'senior',
+    JUNIOR = 'junior',
+    MIDDLE = 'middle',
+}

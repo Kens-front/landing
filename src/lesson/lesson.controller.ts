@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Req } from '@nestjs/common';
 import { LessonService } from './lesson.service';
 import { CreateLessonDto } from './dto/create-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
@@ -12,6 +12,7 @@ import { GetAvailableLessonsQuery } from './queries/get-available-lessons.query'
 import { CreateLessonCommand } from './commands/create-lesson.command';
 import { CreateTrialLessonCommand } from './commands/create-trial-lesson.command';
 import { LESSON_STATUS } from './entities/lesson.entity';
+import { AuthGuard } from 'src/common/decorators/auth-guard';
 
 @Controller('lesson')
 export class LessonController {
@@ -27,13 +28,14 @@ export class LessonController {
   }
 
   @Get()
+  @UseGuards(AuthGuard)
   findAll(
-    @Query('userId') userId: string,
+    @Req() req,
     @Query('status') status: LESSON_STATUS,
     @Query('start_date') start_date: string,
     @Query('end_date') end_date: string,
   ) {
-    return this.queryBus.execute(new GetLessonsQuery({userId: +userId, status, start_date, end_date}));
+    return this.queryBus.execute(new GetLessonsQuery({userId: +req.user?.id, status, start_date, end_date}));
   }
 
   @Get('available-lesson/:userId')

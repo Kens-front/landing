@@ -17,12 +17,12 @@ export class GetMentorProfileHandler implements IQueryHandler<GetMentorProfileQu
     ) {}
 
     async execute(query: GetMentorProfileQuery): Promise<TMentorProfileResponse> {
-        const profile = await this.mentorPofile.findOne({where: {userId: query.userId}, relations: ['students', 'availability_slots']})
+        const profile = await this.mentorPofile.findOne({where: {userId: query.userId}, relations: ['students', 'availability_slots', 'learn_directions']})
         // const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, `${profile.userId}`));
         
         if (!profile) {
             throw new HttpException('not found', 404);
         }
-        return { ...profile, learn_directions: profile.learn_directions.map(ld => ld.id), studentsCount: profile.students.length};
+        return { ...profile, learn_directions: profile.learn_directions?.map(ld => ld.id), studentsCount: profile.students?.length};
     }
 }

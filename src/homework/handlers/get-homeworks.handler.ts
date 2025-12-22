@@ -21,9 +21,8 @@ export class GetHomeWorksHandler implements IQueryHandler<GetHomeWorksQuery> {
  
 
         const user = await this.user.findOne({where: {id: query.userId}})
-
-        if (!user) {
-            return  this.homework.find();
+        if (user.role === RoleList.ADMIN) {
+            return this.homework.find();
         }
  
 

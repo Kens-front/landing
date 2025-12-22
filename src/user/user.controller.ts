@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, Query, UseGuards } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -9,6 +9,14 @@ import { USER_PARAMS } from 'src/auth/constants';
 import { GetStudentProfilesByMentorIdQuery } from './queries/get-student-profiles-by-mentro-id.query';
 import { LessonCompleteEvent } from 'src/lesson/events/lesson-completed.event';
 import { RoleList } from './types';
+import { GetUsersQuery } from './queries/get-users.query';
+import { GetUsersQueryParamsDto } from './dto/get-users.dto';
+import { CurrentUser } from 'src/common/decorators/current-user';
+import { User } from './entities/user.entity';
+ 
+import { AuthGuard } from 'src/common/decorators/auth-guard';
+import { GetUserFullQuery } from './queries/get-user-full.query';
+import { UpdateUserFullCommand } from './commands/update-user-full.command';
  
 
 @Controller('user')
@@ -36,15 +44,18 @@ export class UserController {
   }
 
   @Get()
+  @UseGuards(AuthGuard)
   findAll(
-    @Query('userId') userId: string,
-    @Query('role') role: string,
-    @Query('mentorId') mentorId: string,
+    @Query() params: GetUsersQueryParamsDto,
+    @CurrentUser() user: User
   ) {
-
-    console.log(role);
     // Теперь автоматически загружает связанные профили благодаря eager: true
-    return this.userService.findAll({userId: +userId || null, role: role as RoleList, mentorId: +mentorId || null});
+    return this.queryBus.execute(new GetUsersQuery({ id: user.id, role: user.role }, params,))
+  }
+
+  @Get('/full/:id')
+  getOneFull(@Param('id') id: string) {
+    return this.queryBus.execute(new GetUserFullQuery(+id))
   }
 
   @Get('/by-mentor/:id')
@@ -68,6 +79,16 @@ export class UserController {
   findOneWithRelations(@Param('id') id: string) {
     // Альтернативный метод с явным указанием отношений
     return this.userService.findOneWithRelations(parseInt(id));
+  }
+
+  @Patch("full/:id")
+  async updateFull(
+    @Param("id") id: number,
+    @Body() dto: any
+  ) {
+    return this.commandBus.execute(
+      new UpdateUserFullCommand(id, dto)
+    );
   }
 
   @Patch(':id')

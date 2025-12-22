@@ -15,22 +15,34 @@ import { LearnDirection } from "src/learn_direction/entities/learn_direction.ent
 @CommandHandler(CreateStudentProfileCommand)
 export class CreateStudentProfileHandler implements ICommandHandler<CreateStudentProfileCommand> {
     constructor(
-        @InjectRepository(StudentProfile) private readonly student: Repository<StudentProfile>,
-        @InjectRepository(LearnDirection) private readonly learnDirection: Repository<LearnDirection>,
+        @InjectRepository(StudentProfile) private readonly studentRepo: Repository<StudentProfile>,
+        @InjectRepository(LearnDirection) private readonly directionRepo: Repository<LearnDirection>,
         private queryBus: QueryBus,
     ) {}
 
-    async execute(command: CreateStudentProfileCommand): Promise<any> {
-        const stringId = command.createStudentProfileDto.userId.toString();
-        const user = await this.queryBus.execute<GetUserBy, User | null>(new GetUserBy(USER_PARAMS.ID, stringId));
-        const learnDirection = await this.learnDirection.findOne({where: {id: command.createStudentProfileDto.learn_direction}})
-        const student = this.student.create()
+    async execute(command: CreateStudentProfileCommand): Promise<StudentProfile> {
+        const { userId, learn_direction } = command.createStudentProfileDto;
 
-        student.learn_direction = learnDirection;
-        student.userId = user.id
-        student.user = user
-        student.fullname = `${user.first_name} ${user.last_name}`
+        const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, userId.toString()));
 
-        return this.student.save(student);
+        if (!user) {
+            throw new Error("User not found");
+        }
+
+        if (user.mentor_profile) {
+            throw new Error("User already has a mentor profile");
+        }
+
+        const direction = await this.directionRepo.findOne({
+            where: { id: learn_direction }
+        });
+
+        const profile = this.studentRepo.create({
+            user,
+            userId,
+            learn_direction: direction,
+        });
+
+        return this.studentRepo.save(profile);
     }
 }

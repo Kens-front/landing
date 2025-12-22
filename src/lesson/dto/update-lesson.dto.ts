@@ -1,20 +1,21 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateLessonDto } from './create-lesson.dto';
 import { IsNumber, IsOptional, Matches } from 'class-validator';
+import { LESSON_STATUS } from '../entities/lesson.entity';
 
 export class UpdateLessonDto extends PartialType(CreateLessonDto) {
 
 
     @IsOptional()
-    status: string
+    status: LESSON_STATUS
 
     
     @IsOptional()
-    lesson_link: string
+    lessonLink: string
 
     
     @IsOptional()
-    record_link: string
+    recordLink: string
 
     @IsOptional()
     rating: number

@@ -16,7 +16,6 @@ export class RequestController {
 
   @Post()
   create(@Body() createRequestDto: CreateRequestDto) {
-    console.log(createRequestDto);
     return this.commandBus.execute(new CreateRequestCommand(createRequestDto));
   }
 

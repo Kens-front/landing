@@ -18,5 +18,5 @@ export class CreatePaymentDto {
     status: PAYMENT_STATUS
 
     @IsString()
-    lesson_type: LESSON_TYPES
+    lessonType: LESSON_TYPES
 }

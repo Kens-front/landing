@@ -16,6 +16,21 @@ export class DeleteLearnDirectionHandler implements ICommandHandler<DeleteLearnD
     constructor(@InjectRepository(LearnDirection) private readonly learnDirection: Repository<LearnDirection>) {}
 
     async execute(command: DeleteLearnDirectionCommand): Promise<{id: number}> {
+        // const direction = await learnDirection .findOne({
+        //     where: { id },
+        //     relations: ['mentors'],
+        //   });
+          
+        const direction = await this.learnDirection.findOne({
+            where: {id: command.id},
+            relations: ['mentors'],
+        })
+          // 2. Очистить связи
+        direction.mentors = [];
+
+        direction.students = []
+        await this.learnDirection.save(direction);
+
         await this.learnDirection.delete({id: command.id});
 
         return {id: command.id};

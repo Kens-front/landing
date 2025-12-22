@@ -36,7 +36,7 @@ import { AnaliticsModule } from './analitics/analitics.module';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, MentorPayoutModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule],
+  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule],
   controllers: [AppController],
   providers: [AppService ],
  

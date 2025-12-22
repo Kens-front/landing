@@ -2,5 +2,5 @@
 
 
 export class GetMentorAvailabiltiessQuery {
-    constructor() {}
+    constructor(public userId: number, public query: {from: string, to: string}) {}
 }
