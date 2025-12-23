@@ -1,6 +1,7 @@
+import { User } from "src/user/entities/user.entity";
 
 
 
 export class GetPaymentsQuery {
-    constructor() {}
+    constructor(public user: User) {}
 }

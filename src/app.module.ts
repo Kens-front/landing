@@ -23,6 +23,8 @@ import { MessagesModule } from './messages/messages.module';
 import { AppGateway } from './app.gateway';
 import { GatewyModul } from './websocket/websocket.gateway';
 import { AnaliticsModule } from './analitics/analitics.module';
+import { LessonCreditsModule } from './lesson-credits/lesson-credits.module';
+import { LessonParticipantModule } from './lesson-participant/lesson-participant.module';
 
 @Module({
   imports: [
@@ -36,7 +38,7 @@ import { AnaliticsModule } from './analitics/analitics.module';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule],
+  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule, LessonCreditsModule, LessonParticipantModule],
   controllers: [AppController],
   providers: [AppService ],
  

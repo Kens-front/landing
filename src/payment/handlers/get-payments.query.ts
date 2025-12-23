@@ -3,15 +3,30 @@ import { GetPaymentsQuery } from "../queries/get-payments.query";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Payment } from "../entities/payment.entity";
 import { Repository } from "typeorm";
+import { HttpException } from "@nestjs/common";
+import { RoleList } from "src/user/types";
 
 
 
 
 @QueryHandler(GetPaymentsQuery) 
-export class GetPaymentsHandler implements IQueryHandler<GetPaymentsHandler> {
+export class GetPaymentsHandler implements IQueryHandler<GetPaymentsQuery> {
     constructor(@InjectRepository(Payment) private readonly payment: Repository<Payment>) {}
 
-    async execute(query: GetPaymentsHandler): Promise<Payment []> {
-        return this.payment.find({relations: ['lessons']});
+    async execute(query: GetPaymentsQuery): Promise<Payment []> {
+        const user = query.user;
+
+        if (!user) {
+            throw new HttpException('Нет доступа', 403)
+        }
+
+        if (user.role === RoleList.ADMIN) {
+            return this.payment.find()
+        }
+
+        if (user.role === RoleList.STUDENT) {
+            return this.payment.find({where: {user: {id: user.id}}});
+        }
+ 
     }
 }

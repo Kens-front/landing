@@ -1,9 +1,12 @@
+import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
+import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
 import { MentorPayout } from "src/mentor-payout/entities/mentor-payout.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { Payment } from "src/payment/entities/payment.entity";
 import { LESSON_DURATION } from "src/payment/types";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
-import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { User } from "src/user/entities/user.entity";
+import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 export enum LESSON_STATUS {
     AVAILABLE = 'available',
     PLANNED = 'planned',
@@ -33,17 +36,17 @@ export const MENTOR_PAYOUTS = {
 
 @Entity({name: 'lessons'})
 export class Lesson {
-    @PrimaryGeneratedColumn()
-    id: number
+  @PrimaryGeneratedColumn()
+  id: number
 
-    @Column({type: 'varchar', length: 5, nullable: true})
-    start_time: string
+  @Column({type: 'varchar', length: 5, nullable: true})
+  start_time: string
 
-    @Column({ type: 'varchar', length: 5, nullable: true })
-    end_time: string
+  @Column({ type: 'varchar', length: 5, nullable: true })
+  end_time: string
 
-    @Column({type: 'varchar', length: 10, nullable: true})
-    date: string
+  @Column({type: 'varchar', length: 10, nullable: true})
+  date: string
 
    
   @Column({
@@ -94,30 +97,29 @@ export class Lesson {
   @Column({ type: 'text', nullable: true })
   notes: string | null;
 
-  @ManyToMany(() => StudentProfile, (student) => student.lessons)
+  @ManyToMany(() => User, (user) => user.lessons)
   @JoinTable({
     name: 'lesson_students',
     joinColumn: { name: 'lessonId' },
-    inverseJoinColumn: { name: 'studentId' },
+    inverseJoinColumn: { name: 'userId' },
   })
-  students: StudentProfile[];
+  users: User[];
 
-  @ManyToOne(() => MentorProfile, (mentor) => mentor.lessons, {
-    nullable: true,
-    onDelete: 'RESTRICT',
-  })
-  mentor: MentorProfile;
-
-  @ManyToOne(() => Payment, (payment) => payment.lessons, {
-    nullable: true,
-    onDelete: 'SET NULL',
-  })
-  payment: Payment | null;
+ 
 
   @OneToOne(() => MentorPayout, (payout) => payout.lesson)
   payout: MentorPayout;
 
+  @ManyToOne(() => LessonCredit, credit => credit.lessons, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'lessonCreditId' })
+  lessonCredit?: LessonCredit;
+
   @Column({ type: 'int', nullable: true })
   rating: number | null;
 
+  @OneToMany(() => LessonParticipant, lp => lp.lesson)
+  participants: LessonParticipant []
 }

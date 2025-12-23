@@ -8,6 +8,9 @@ import { LESSON_DURATION, PAYMENT_STATUS } from "../types";
 import { HttpException } from "@nestjs/common";
 import { GetStudentProfileQuery } from "src/student_profile/queries/get-student-profile.query";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
+import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
+import { GetUserBy } from "src/user/queries/get-user-by.query";
+import { USER_PARAMS } from "src/auth/constants";
 
 
 
@@ -16,49 +19,23 @@ import { StudentProfile } from "src/student_profile/entities/student_profile.ent
 export class CreatePaymentHandler implements ICommandHandler<CreatePaymentCommand> {
     constructor(
         @InjectRepository(Payment) private readonly payment: Repository<Payment>,
-        @InjectRepository(Lesson) private readonly lesson: Repository<Lesson>,
+        @InjectRepository(LessonCredit) private readonly lessonCredits: Repository<LessonCredit>,
         private readonly entityManager: EntityManager,
         private queryBus: QueryBus,
     ) {}
 
-    async execute(command: CreatePaymentCommand): Promise<Payment> {
-       return this.entityManager.transaction(async transactionalEntityManager => {
-            const payment = await transactionalEntityManager.create(Payment, command.createPaymentDto);
-            const student = await this.queryBus.execute<GetStudentProfileQuery, StudentProfile>(new GetStudentProfileQuery(command.createPaymentDto.studentId));
-            const lessons: Lesson [] = [];
+    async execute(command: CreatePaymentCommand): Promise<any> {
+        const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, `${command.userId}`))
 
-            if (!student) {
-                throw new HttpException('not foud user', 404);
-            }
+        if (!user) {
+            throw new HttpException('Нет доступа', 403);
+        }
 
-            for(let i = 0; i < payment.lessons_count; i++) {
-                const lesson = this.lesson.create({
-                    duration: payment.lesson_duration, 
-                    price: this.calculateLessonPrice(payment.lesson_duration),
-                    students: [student],
-                    lessonType: command.createPaymentDto.lessonType,
-                })
-                lessons.push(lesson)
-            }
+        const payment = this.payment.create(command.createPaymentDto);
 
-            await this.entityManager.save(Lesson, lessons);
+        payment.user = user;
 
-            payment.lessons = lessons;
-            payment.student = student;
-            payment.status = PAYMENT_STATUS.SUCCESS;
-            payment.total_sum = this.createTotalSum(lessons);
 
-            return transactionalEntityManager.save(Payment, payment)
-       })
-    }
-
-    private calculateLessonPrice(duration: LESSON_DURATION) {
-        return 2500 * (duration / 60);
-    }
-
-    private createTotalSum(lessons: Lesson[]) {
-        return lessons.reduce((acc, lesson) => {
-            return acc + lesson.price
-        }, 0);
+        return this.payment.save(payment)
     }
 }

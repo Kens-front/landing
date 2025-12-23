@@ -17,6 +17,9 @@ import { GetAvailableLessonsHandler } from './handlers/get-available-lessons.han
 import { CreateTrialLessonHandler } from './handlers/create-trial-lesson.handler';
 import { LessonSubscriber } from './subscribers/lesson.subscriber';
 import { MentorPayout } from 'src/mentor-payout/entities/mentor-payout.entity';
+import { User } from 'src/user/entities/user.entity';
+import { LessonCredit } from 'src/lesson-credits/entities/lesson-credit.entity';
+import { LessonParticipant } from 'src/lesson-participant/entities/lesson-participant.entity';
 
 const handlers = [
   CreateLessonHandler,
@@ -29,7 +32,7 @@ const handlers = [
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout]), CqrsModule],
+  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout, User, LessonCredit, LessonParticipant]), CqrsModule],
   controllers: [LessonController],
   providers: [LessonService, LessonSubscriber, ...handlers],
 })

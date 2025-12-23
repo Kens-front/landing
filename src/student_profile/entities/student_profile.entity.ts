@@ -1,6 +1,6 @@
 import { Homework } from "src/homework/entities/homework.entity";
 import { LearnDirection } from "src/learn_direction/entities/learn_direction.entity";
-import { Lesson } from "src/lesson/entities/lesson.entity";
+ 
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { MENTOR_TYPES } from "src/mentor_profile/types";
 import { Payment } from "src/payment/entities/payment.entity";
@@ -44,12 +44,6 @@ export class StudentProfile {
     @ManyToOne(() => LearnDirection, (direction) => direction.students, {eager: true})
     @JoinColumn()
     learn_direction: LearnDirection
-
-    @OneToMany(() => Payment, (payment) => payment.student, {eager: true})
-    payments: Payment []
-
-    @ManyToMany(() => Lesson, (lesson) => lesson.students, {eager: true})
-    lessons: Lesson []
 
     @Column()
     userId: number

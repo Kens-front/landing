@@ -22,11 +22,15 @@ export class GetLessonHandler implements IQueryHandler<GetLessonQuery> {
         studentFullname: string 
         mentorFullname: string
     } | null> {
-        const lesson = await this.lesson.findOne({where: {id: query.lessonId}, relations: ['students', 'mentor']})
+        const lesson = await this.lesson.findOne({where: {id: query.lessonId}, relations: ['users']})
+
+        const studentId = lesson.users.find(user => user.student_profile)?.id
+        const mentorId = lesson.users.find(user => user.mentor_profile)?.id
+
 
         const [student, mentor] = await Promise.all([
-            this.queryBus.execute(new GetUserFullQuery(lesson.students[0]?.userId)),
-            this.queryBus.execute(new GetUserFullQuery(lesson.mentor.userId))]
+            this.queryBus.execute(new GetUserFullQuery(studentId)),
+            this.queryBus.execute(new GetUserFullQuery(mentorId))]
         )
 
 
@@ -39,7 +43,7 @@ export class GetLessonHandler implements IQueryHandler<GetLessonQuery> {
         }
         return {
             ...lesson, 
-            studentIds: lesson.students.map(student => student.userId),
+            studentIds: lesson.users.map(student => student.id),
             studentFullname: student.user.fullname,
             mentorFullname: mentor.user.fullname,
         }

@@ -6,186 +6,245 @@ import { Equal, In, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { MentorAvailability } from "src/mentor-availability/entities/mentor-availability.entity";
-import { BadRequestException, NotFoundException, ConflictException } from "@nestjs/common";
+import { BadRequestException, NotFoundException, ConflictException, HttpException } from "@nestjs/common";
 import { addMinutesToTime, formatDateToISO } from "src/common";
 import { LESSON_DURATION } from "src/payment/types";
+import { User } from "src/user/entities/user.entity";
+import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
+import { LessonSlotStatus } from "src/lesson-credits/types";
+import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
 
 @CommandHandler(CreateLessonCommand)
-export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand> {
-    constructor(
-        @InjectRepository(Lesson) private readonly lessonRepo: Repository<Lesson>,
-        @InjectRepository(StudentProfile) private readonly studentRepo: Repository<StudentProfile>,
-        @InjectRepository(MentorProfile) private readonly mentorRepo: Repository<MentorProfile>,
-        @InjectRepository(MentorAvailability) private readonly availabilityRepo: Repository<MentorAvailability>,
-    ) {}
+export class CreateLessonHandler
+  implements ICommandHandler<CreateLessonCommand>
+{
+  constructor(
+    @InjectRepository(Lesson)
+    private readonly lessonRepo: Repository<Lesson>,
 
-    async execute(command: CreateLessonCommand): Promise<Lesson> {
-        const {kind, mentorId, studentIds, date, start_time, duration } =
-            command.createLessonDto;
+    @InjectRepository(User)
+    private readonly userRepo: Repository<User>,
 
-        let lesson = null;
+    @InjectRepository(MentorProfile)
+    private readonly mentorProfileRepo: Repository<MentorProfile>,
 
-        if (kind === 'trial') {
-            lesson = this.lessonRepo.create(command.createLessonDto);
-            lesson.duration = LESSON_DURATION.MIN;
-            lesson.lessonType = LESSON_TYPES.TRIAL;
-            lesson.status = LESSON_STATUS.AVAILABLE;
-        } else {
-            lesson = await this.lessonRepo.findOne({where: {students: {userId: In(command.createLessonDto.studentIds)}, status: LESSON_STATUS.AVAILABLE}});
-        }
-        // -------------------------------------------
-        // 1. Найти занятие по ID
-        // -------------------------------------------
+    @InjectRepository(MentorAvailability)
+    private readonly availabilityRepo: Repository<MentorAvailability>,
 
-        if (!lesson) {
-            throw new NotFoundException("Lesson not found");
-        }
+    @InjectRepository(LessonCredit)
+    private readonly lessonCredit: Repository<LessonCredit>,
 
-        if (lesson.status !== LESSON_STATUS.AVAILABLE) {
-            throw new ConflictException("Lesson is not available for scheduling");
-        }
+    @InjectRepository(LessonParticipant)
+    private readonly lessonParticipant: Repository<LessonParticipant>,
+  ) {}
 
-        // -------------------------------------------
-        // 2. Проверить студентов
-        // -------------------------------------------
-        const students = await this.studentRepo.find({
-            where: { userId: In(studentIds) }
-        });
+  async execute(command: CreateLessonCommand): Promise<Lesson> {
+    const {
+      kind,
+      mentorId,
+      studentIds,
+      date,
+      start_time,
+      duration,
+      notes,
+    } = command.createLessonDto;
 
-        if (students.length !== studentIds.length) {
-            throw new NotFoundException("Some students do not exist");
-        }
+    // ------------------------------------------------
+    // 1. Найти пользователей
+    // ------------------------------------------------
+    const mentor = await this.userRepo.findOne({
+      where: { id: mentorId },
+    });
 
-        // Проверить, что lesson действительно принадлежит этим студентам (если нужно)
-        // const lessonStudentIds = lesson.students.map(s => s.userId);
-        
-        // for (const id of studentIds) {
-        //     if (!lessonStudentIds.includes(id)) {
-        //         throw new ConflictException(
-        //             `Student ${id} is not attached to this lesson`
-        //         );
-        //     }
-        // }
-
-        // -------------------------------------------
-        // 3. Проверить ментора
-        // -------------------------------------------
-        const mentor = await this.mentorRepo.findOne({ where: { userId: mentorId } });
-
-        if (!mentor) {
-            throw new NotFoundException("Mentor not found");
-        }
-
-        // -------------------------------------------
-        // 4. Вычислить время окончания
-        // -------------------------------------------
-        const end_time = addMinutesToTime(start_time, lesson.duration);
-        const startDateTime = formatDateToISO(date, start_time);
-        const endDateTime = formatDateToISO(date, end_time);
-
-        // -------------------------------------------
-        // 5. Проверка пересечения у ментора
-        // -------------------------------------------
-        const mentorOverlaps = await this.lessonRepo.createQueryBuilder("l")
-            .where("l.mentorId = :mentorId", { mentorId: mentor.id })
-            .andWhere("l.date = :date", { date })
-            .andWhere("l.id != :id", { id: lesson.id })
-            .andWhere(":start < l.end_time AND :end > l.start_time", {
-                start: start_time,
-                end: end_time
-            })
-            .getCount();
-
-        if (mentorOverlaps > 0) {
-            throw new BadRequestException("Mentor has conflicting lessons");
-        }
-
-        // -------------------------------------------
-        // 6. Проверка пересечения у студентов
-        // -------------------------------------------
-        const studentIdsInternal = students.map(s => s.id);
-
-        const studentOverlaps = await this.lessonRepo.createQueryBuilder("lesson")
-            .leftJoin("lesson.students", "student")
-            .where("student.id IN (:...ids)", { ids: studentIdsInternal })
-            .andWhere("lesson.date = :date", { date })
-            .andWhere("lesson.id != :id", { id: lesson.id })
-            .andWhere(":start < lesson.end_time AND :end > lesson.start_time", {
-                start: start_time,
-                end: end_time
-            })
-            .getCount();
-
-        if (studentOverlaps > 0) {
-            throw new BadRequestException("Student has conflicting lessons");
-        }
-
-        
-        const availability = await this.availabilityRepo.find({
-            where: { mentorProfileId: mentor.id, date },
-        });
-
-        const fitsAvailability = availability.some((slot) => {
-            const slotStart = new Date(`${slot.date}T${slot.start}`);
-            const slotEnd = new Date(`${slot.date}T${slot.end}`);
-            return slotStart.getTime() <= startDateTime.getTime() && slotEnd.getTime() >= endDateTime.getTime();
-        });
-        if (!fitsAvailability) {
-            throw new ConflictException('Lesson is outside mentor availability');
-        }
-
-        
-      const createdLesson = await this.lessonRepo.manager.transaction(async (transactionalEntityManager) => {
-        const foundSlot = await this.availabilityRepo.findOne({
-          where: {
-            mentorProfileId: mentor.id,
-            start: LessThanOrEqual(start_time),
-            end: MoreThanOrEqual(end_time),
-            date: Equal(date),
-          },
-        });
-
-        if (!foundSlot) {
-          throw new NotFoundException('Availability slot not found for mentor');
-        }
-
-        const beforeSlot = this.availabilityRepo.create({
-          mentorProfileId: mentor.id,
-          date: foundSlot.date,
-          start: foundSlot.start,
-          end: lesson.start_time,
-        });
-
-        const afterSlot = this.availabilityRepo.create({
-          mentorProfileId: mentor.id,
-          date: foundSlot.date,
-          start: end_time,
-          end: foundSlot.end,
-        });
-
-        if (foundSlot.start.slice(0,5) !== lesson.start_time) {
-          await transactionalEntityManager.save(MentorAvailability, beforeSlot);
-        }
-        if (foundSlot.end.slice(0,5) !== end_time) {
-          await transactionalEntityManager.save(MentorAvailability, afterSlot);
-        }
-
-        await transactionalEntityManager.delete(MentorAvailability, { id: foundSlot.id });
-
-        lesson.date = date;
-        lesson.start_time = start_time;
-        lesson.end_time = end_time;
-        lesson.students = students;
-        lesson.mentor = mentor;
-        lesson.notes = command.createLessonDto.notes;
-        lesson.status = LESSON_STATUS.PLANNED;
-
-        return transactionalEntityManager.save(Lesson, lesson);
-      });
-        // -------------------------------------------
-        // 7. Обновление занятия
- 
-
-        return createdLesson
+    if (!mentor) {
+      throw new NotFoundException('Mentor not found');
     }
+
+    const students = await this.userRepo.find({
+      where: { id: In(studentIds) },
+    });
+
+    if (students.length !== studentIds.length) {
+      throw new NotFoundException('Some students not found');
+    }
+
+
+    const lessonSlot = await this.lessonCredit.findOne({where: {status: LessonSlotStatus.AVAILABLE}, relations: ['payment']});
+
+    if (!lessonSlot){
+      throw new HttpException('Нет доступного', 404)
+    }
+
+    // ------------------------------------------------
+    // 2. Профиль ментора (для availability)
+    // ------------------------------------------------
+    const mentorProfile = await this.mentorProfileRepo.findOne({
+      where: { user: { id: mentor.id } },
+    });
+
+    if (!mentorProfile) {
+      throw new NotFoundException('Mentor profile not found');
+    }
+
+    const users = [mentor, ...students]
+
+ 
+    console.log(lessonSlot)
+    // ------------------------------------------------
+    // 3. Время занятия
+    // ------------------------------------------------
+    const lessonDuration =
+      kind === 'trial' ? LESSON_DURATION.MIN : lessonSlot.payment.lesson_duration;
+
+    const end_time = addMinutesToTime(start_time, lessonDuration);
+
+    console.log('end_time', duration)
+    const startDateTime = formatDateToISO(date, start_time);
+    const endDateTime = formatDateToISO(date, end_time);
+
+    // ------------------------------------------------
+    // 4. Пересечения у МЕНТОРА
+    // ------------------------------------------------
+    const mentorOverlaps = await this.lessonRepo
+      .createQueryBuilder('lesson')
+      .leftJoin('lesson.users', 'user')
+      .where('user.id = :mentorId', { mentorId })
+      .andWhere('lesson.date = :date', { date })
+      .andWhere(
+        ':start < lesson.end_time AND :end > lesson.start_time',
+        {
+          start: start_time,
+          end: end_time,
+        },
+      )
+      .getCount();
+
+    if (mentorOverlaps > 0) {
+      throw new ConflictException(
+        'Mentor has conflicting lessons',
+      );
+    }
+
+    // ------------------------------------------------
+    // 5. Пересечения у СТУДЕНТОВ
+    // ------------------------------------------------
+    const studentOverlaps = await this.lessonRepo
+      .createQueryBuilder('lesson')
+      .leftJoin('lesson.users', 'user')
+      .where('user.id IN (:...ids)', { ids: studentIds })
+      .andWhere('lesson.date = :date', { date })
+      .andWhere(
+        ':start < lesson.end_time AND :end > lesson.start_time',
+        {
+          start: start_time,
+          end: end_time,
+        },
+      )
+      .getCount();
+
+    if (studentOverlaps > 0) {
+      throw new ConflictException(
+        'Student has conflicting lessons',
+      );
+    }
+
+    // ------------------------------------------------
+    // 6. Проверка availability ментора
+    // ------------------------------------------------
+    const availability = await this.availabilityRepo.find({
+      where: {
+        mentorProfileId: mentorProfile.id,
+        date,
+      },
+    });
+ 
+    const fitsAvailability = availability.some((slot) => {
+      const slotStart = new Date(`${slot.date}T${slot.start}`);
+      const slotEnd = new Date(`${slot.date}T${slot.end}`);
+
+      return (
+        slotStart.getTime() <= startDateTime.getTime() &&
+        slotEnd.getTime() >= endDateTime.getTime()
+      );
+    });
+
+
+    console.log(fitsAvailability)
+    if (!fitsAvailability) {
+      throw new ConflictException(
+        'Lesson is outside mentor availability',
+      );
+    }
+
+    // ------------------------------------------------
+    // 7. Транзакция: разрез availability + создание занятия
+    // ------------------------------------------------
+    return this.lessonRepo.manager.transaction(async (em) => {
+      const slot = await em.findOne(MentorAvailability, {
+        where: {
+          mentorProfileId: mentorProfile.id,
+          date,
+          start: LessThanOrEqual(start_time),
+          end: MoreThanOrEqual(end_time),
+        },
+      });
+
+      if (!slot) {
+        throw new NotFoundException(
+          'Availability slot not found',
+        );
+      }
+
+      if (slot.start !== start_time) {
+        await em.save(
+          MentorAvailability,
+          em.create(MentorAvailability, {
+            mentorProfileId: mentorProfile.id,
+            date,
+            start: slot.start,
+            end: start_time,
+          }),
+        );
+      }
+
+      if (slot.end !== end_time) {
+        await em.save(
+          MentorAvailability,
+          em.create(MentorAvailability, {
+            mentorProfileId: mentorProfile.id,
+            date,
+            start: end_time,
+            end: slot.end,
+          }),
+        );
+      }
+
+      await em.delete(MentorAvailability, { id: slot.id });
+
+      const lesson = em.create(Lesson, {
+        date,
+        start_time,
+        end_time,
+        duration: lessonDuration,
+        lessonType:
+          kind === 'trial'
+            ? LESSON_TYPES.TRIAL
+            : LESSON_TYPES.BASE,
+        status: LESSON_STATUS.PLANNED,
+        users: [mentor, ...students],
+        notes,
+        lessonCredit: lessonSlot
+      });
+
+      lessonSlot.status = LessonSlotStatus.BOOKED;
+
+      const participants = users.map(user => {
+        return this.lessonParticipant.create({role: user.role, user, lesson, lessonCredit: lessonSlot })
+      })
+
+      lesson.participants = participants;
+      await em.save(LessonCredit, lessonSlot)
+      return em.save(Lesson, lesson);
+    });
+  }
 }

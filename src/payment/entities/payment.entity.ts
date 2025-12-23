@@ -1,33 +1,49 @@
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
+import { LESSON_TYPES } from "src/lesson/entities/lesson.entity";
+import { Column, CreateDateColumn, Entity,  JoinColumn,  ManyToOne,  OneToMany,  PrimaryGeneratedColumn } from "typeorm";
 import { LESSON_DURATION, PAYMENT_STATUS } from "../types";
-import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
-import { Lesson } from "src/lesson/entities/lesson.entity";
+import { User } from "src/user/entities/user.entity";
+ 
 
-@Entity({name: 'payments'})
+@Entity('payment')
 export class Payment {
-    @PrimaryGeneratedColumn()
-    id: number
+  @PrimaryGeneratedColumn()
+  id: number;
+ 
+  @ManyToOne(() => User, user => user.payments)
+  @JoinColumn({name:'userId'})          
+  user: User
 
-    @Column({type: 'float'})
-    total_sum: number
+  @Column()
+  userId: number
 
-    @Column()
-    lessons_count: number
+  @Column()
+  amount: number;
 
-    @Column({type: 'enum', enum: LESSON_DURATION, default: LESSON_DURATION.MIN})
-    lesson_duration: LESSON_DURATION
+  @Column()
+  lessons_count: number;
 
-    @Column({type: 'timestamp', default: () => 'CURRENT_TIMESTAMP'})
-    payment_date: Date
+  @Column()
+  lessonType: LESSON_TYPES;
 
-    @Column({type: 'enum', enum: PAYMENT_STATUS, default: PAYMENT_STATUS.PENDING})
-    status: PAYMENT_STATUS
+  @Column({enum: LESSON_DURATION, type: 'enum', default: LESSON_DURATION.MIN})
+  lesson_duration: LESSON_DURATION
 
-    @ManyToOne(() => StudentProfile, (student) => student.payments)
-    @JoinColumn()
-    student: StudentProfile
+  @Column({default: 'yookassa'})
+  provider: string; // yookassa, stripe, qr, manual
 
-    @OneToMany(() => Lesson, (lesson) => lesson.payment)
-    lessons: Lesson []
+  @Column({type: 'enum', default: PAYMENT_STATUS.PENDING, enum: PAYMENT_STATUS})
+  status: PAYMENT_STATUS;
 
+  @Column({ nullable: true })
+  externalPaymentId: string; // id от платёжки
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @Column({ type: 'timestamp', nullable: true })
+  paidAt: Date;
+
+  @OneToMany(() => LessonCredit, c => c.payment)
+  lessonCredits: LessonCredit []
 }

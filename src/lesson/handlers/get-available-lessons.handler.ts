@@ -16,14 +16,14 @@ export class GetAvailableLessonsHandler implements IQueryHandler<GetAvailableLes
         private queryBus: QueryBus,
     ) {}
 
-    async execute(query: GetAvailableLessonsQuery): Promise<Omit<Lesson, 'calculateMentorPayout' | 'students'> & {studentIds: number []}> {
+    async execute(query: GetAvailableLessonsQuery): Promise<Lesson> {
         const student = await this.queryBus.execute(new GetStudentProfileQuery(query.userId));
 
         if (!student) {
             throw new HttpException('not found student profile', 404);
         }
 
-        const lesson = await this.lesson.findOne({where: {students: {id: student.id}, status: LESSON_STATUS.AVAILABLE}, relations: ['students']})
-        return { ...lesson, studentIds: lesson.students.map(student => student.id)}
+        const lesson = await this.lesson.findOne({ })
+        return { ...lesson}
     }
 }

@@ -30,12 +30,7 @@ export function mergeIntervals(intervals: { start: Date; end: Date }[]): { start
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       throw new BadRequestException('Invalid date format. Expected YYYY-MM-DD');
     }
-
-    // Проверка формата HH:MM и валидности времени
-    if (!/^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
-      throw new BadRequestException('Invalid time format. Expected HH:MM (00:00-23:59)');
-    }
-
+ 
     const [year, month, day] = date.split('-').map(Number);
     const [hours, minutes] = time.split(':').map(Number);
     const testDate = new Date(year, month - 1, day, hours, minutes);
@@ -58,9 +53,7 @@ export function mergeIntervals(intervals: { start: Date; end: Date }[]): { start
   }
 
   export function addMinutesToTime(time: string, minutesToAdd: number): string {
-    if (!/^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
-      throw new BadRequestException('Invalid time format. Expected HH:MM (00:00-23:59)');
-    }
+ 
     const [hours, minutes] = time.split(':').map(Number);
     const total = hours * 60 + minutes + minutesToAdd;
     const normalized = ((total % (24 * 60)) + (24 * 60)) % (24 * 60);

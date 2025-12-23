@@ -32,7 +32,7 @@ export class FirstLessonCompletedByMentor implements IEventHandler<LessonComplet
         const users = [...mentors, ...students];
 
 
-        const usersWithFirstLesson = users.filter(user => user.lessons.length === 1 && user);
+ 
 
         const requestsForAchieve = users.map(user =>  this.command.execute(new UpdateAchieveCommand({userId: user.userId, code: EAchieves.FIRST_LESSON_COMPLETED})))
  

@@ -1,6 +1,6 @@
 export enum PAYMENT_STATUS {
     PENDING = 'pending',
-    SUCCESS = 'success',
+    PAID = 'paid',
     FAILED = 'failed',
     REFUNDED = 'refunded',
 }

@@ -1,9 +1,13 @@
-import { BeforeUpdate, Column, DeleteDateColumn, Entity, JoinColumn, JoinTable, ManyToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
+import { BeforeUpdate, Column, DeleteDateColumn, Entity, JoinColumn, JoinTable, ManyToMany, OneToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 import { RoleList, USER_STATUSES } from "../types";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { Achieve } from "src/achieve/entities/achieve.entity";
 import { Chat } from "src/chat/entities/chat.entity";
+import { Lesson } from "src/lesson/entities/lesson.entity";
+import { Payment } from "src/payment/entities/payment.entity";
+import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
+import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
 
 
 @Entity({ name: 'users' })
@@ -65,6 +69,19 @@ export class User {
     })
     chats: Chat []
 
+
+    @ManyToMany(() => Lesson, (lesson) => lesson.users)
+    lessons: Lesson []
+
+    @OneToMany(() => LessonCredit, c => c.user)
+    lessonCredits: LessonCredit []
+
+    @OneToMany(() => Payment, payment => payment.user)
+    payments: Payment []
+
+    @OneToMany(() => LessonParticipant, lp => lp.lesson)
+    lessonParticipations: LessonParticipant []
+ 
     @BeforeUpdate()
     updateFullname() {
         this.fullname = `${this.first_name} ${this.last_name}`

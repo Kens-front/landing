@@ -116,13 +116,13 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
           await transactionalEntityManager.delete(MentorAvailability, { id: foundSlot.id });
         }
 
-        lesson.date = date;
-        lesson.start_time = start;
-        lesson.end_time = end_time;
-        lesson.students = students;
-        lesson.mentor = mentor
-        lesson.notes = command.setLEssonDto.notes;
-        lesson.status = LESSON_STATUS.PLANNED;
+        // lesson.date = date;
+        // lesson.start_time = start;
+        // lesson.end_time = end_time;
+        // lesson.students = students;
+        // lesson.mentor = mentor
+        // lesson.notes = command.setLEssonDto.notes;
+        // lesson.status = LESSON_STATUS.PLANNED;
 
         return transactionalEntityManager.save(Lesson, lesson);
       });
@@ -135,17 +135,17 @@ export class SetLessonHandler implements ICommandHandler<SetLessonCommand> {
     private async findLesson(command: SetLessonCommand): Promise<Lesson> {
       let lesson;
 
-      if (command.setLEssonDto.lesson_type === LESSON_TYPES.TRIAL) {
-        lesson = this.lessons.create(command.setLEssonDto);
-        lesson.duration = LESSON_DURATION.MIN;
-        lesson.lesson_type = LESSON_TYPES.TRIAL;
-        lesson.status = LESSON_STATUS.PLANNED;
-      } else if (command.setLEssonDto.id) {
-        lesson = await this.lessons.findOne({where: { id: command.setLEssonDto.id }});
-      } else {
-        lesson = await this.lessons.findOne({where: {students: {userId: In(command.setLEssonDto.studentIds)}, status: LESSON_STATUS.AVAILABLE}});
-      }
 
+      // if (command.setLEssonDto.lesson_type === LESSON_TYPES.TRIAL) {
+      //   lesson = this.lessons.create(command.setLEssonDto);
+      //   lesson.duration = LESSON_DURATION.MIN;
+      //   lesson.lesson_type = LESSON_TYPES.TRIAL;
+      //   lesson.status = LESSON_STATUS.PLANNED;
+      // } else if (command.setLEssonDto.id) {
+      //   lesson = await this.lessons.findOne({where: { id: command.setLEssonDto.id }});
+      // } else {
+      //   lesson = await this.lessons.findOne({where: {students: {userId: In(command.setLEssonDto.studentIds)}, status: LESSON_STATUS.AVAILABLE}});
+      // }
       return lesson;
     }
 }

@@ -1,10 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
 import { PaymentService } from './payment.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CreatePaymentCommand } from './commands/create-payment.command';
 import { GetPaymentsQuery } from './queries/get-payments.query';
+import { UpdatePaymentCommand } from './commands/update-payment.command';
+import { AuthGuard } from 'src/common/decorators/auth-guard';
+import { User } from 'src/user/entities/user.entity';
 
 @Controller('payment')
 export class PaymentController {
@@ -15,13 +18,17 @@ export class PaymentController {
   ) {}
 
   @Post()
-  create(@Body() createPaymentDto: CreatePaymentDto) {
-    return this.commandBus.execute(new CreatePaymentCommand(createPaymentDto));
+  @UseGuards(AuthGuard)
+  create(@Req() req, @Body() createPaymentDto: CreatePaymentDto) {
+    const id = req.user?.id || 0;
+    return this.commandBus.execute(new CreatePaymentCommand(Number(id), createPaymentDto));
   }
 
   @Get()
-  findAll() {
-    return this.queryBus.execute(new GetPaymentsQuery());
+  @UseGuards(AuthGuard)
+  findAll(@Req() req) {
+    const user: User | undefined = req.user;
+    return this.queryBus.execute(new GetPaymentsQuery(user));
   }
 
   @Get(':id')
@@ -31,7 +38,7 @@ export class PaymentController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updatePaymentDto: UpdatePaymentDto) {
-    return this.paymentService.update(+id, updatePaymentDto);
+    return this.commandBus.execute(new UpdatePaymentCommand({id: +id, ...updatePaymentDto}))
   }
 
   @Delete(':id')

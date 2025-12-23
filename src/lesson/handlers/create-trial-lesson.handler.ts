@@ -111,8 +111,8 @@ export class CreateTrialLessonHandler implements ICommandHandler<CreateTrialLess
         lesson.date = date;
         lesson.start_time = start_time;
         lesson.end_time = end_time;
-        lesson.students = students;
-        lesson.mentor = mentor;
+        // lesson.students = students;
+        // lesson.mentor = mentor;
         lesson.notes = command.createLessonDto.notes;
 
         return transactionalEntityManager.save(Lesson, lesson);
