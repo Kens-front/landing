@@ -6,6 +6,6 @@ import { IsOptional } from 'class-validator';
 export class UpdateMentorPayoutDto extends PartialType(CreateMentorPayoutDto) {
     id: number
     
-    @IsOptional()
+    @IsOptional( )
     status?: LESSON_PAYOUTS
 }
