@@ -25,7 +25,7 @@ export class GetPaymentsHandler implements IQueryHandler<GetPaymentsQuery> {
         }
 
         if (user.role === RoleList.STUDENT) {
-            return this.payment.find({where: {user: {id: user.id}}});
+            return this.payment.find({where: {user: {id: user.id}}, relations: {lessonPackage: true} });
         }
  
     }

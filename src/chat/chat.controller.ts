@@ -26,7 +26,6 @@ export class ChatController {
   @UseGuards(AuthGuard)
   findAllByUserId(@Req() request) {
     const user: User | null = request?.user ?? null;
-    console.log(user)
     return this.queryBus.execute(new GetChatsByUserId(user));
   }
 

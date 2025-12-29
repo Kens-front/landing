@@ -1,8 +1,8 @@
 import { IQueryHandler, QueryBus, QueryHandler } from "@nestjs/cqrs";
-import { GetMentorPayoutsQuery, IMentorPayoutFilter } from "../queries/get-mentor-payouts.query";
+import { GetMentorPayoutsQuery } from "../queries/get-mentor-payouts.query";
 import { InjectRepository } from "@nestjs/typeorm";
 import { MentorPayout } from "../entities/mentor-payout.entity";
-import { Repository } from "typeorm";
+import { And, Between, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
 import { RoleList } from "src/user/types";
 import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-profile.query";
 import { HttpException } from "@nestjs/common";
@@ -23,28 +23,36 @@ export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQu
         private queryBus: QueryBus
     ) {}
 
-    private rolesFilter: Record<RoleList, (params: Partial<IMentorPayoutFilter> & {mentorId: number}) => Promise<MentorPayout [] | undefined>> = {
-        admin: (params) => this.payout.find(),
-        mentor: (params) => {
+    private rolesFilter: Record<RoleList, (params: Partial<any>) => Promise<MentorPayout [] | undefined>> = {
+        //@ts-ignore
+        admin: (params) => {
+            console.log(params)
+            return this.payout.find({where: {
+                mentorId: params.mentorId,
+                createAt: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date))
+            }, relations: {lesson: true, mentor: {user: true}}})
+        },
+        mentor: async (params) => {
             const {userId, ...filter} = params;
-            return this.payout.find({where: {...filter}})
+
+            const mentor = await this.queryBus.execute(new GetMentorProfileQuery(userId))
+
+            if (!mentor) {
+                throw new HttpException('mentor has not found', 404)
+            }
+
+            return this.payout.find({where: {
+                    mentorId: params.mentorId,
+                    createAt: Between(new Date(params.start_date), new Date(params.end_date))
+                }, relations: {lesson: true, mentor: {user: true}}})
         },
         student: () => undefined
     }
     async execute(query: GetMentorPayoutsQuery): Promise<MentorPayout []> {
-        const {userId, ...filter} = query.params;
-
-        if (!userId) {
-            return this.payout.find({relations: ['lesson']});
-        }
-
-        const user = await this.queryBus.execute<GetUserBy, User>(new GetUserBy(USER_PARAMS.ID, `${userId}`))
-        const mentor = await this.queryBus.execute(new GetMentorProfileQuery(userId))
-
-        if (!mentor || !user) {
-            throw new HttpException('mentor has not found', 404)
-        }
+        const role = query.user.role
+ 
+ 
         
-        return this.rolesFilter[user.role]({...filter, mentorId: mentor.id});
+        return this.rolesFilter[role]({...query.filter});
     }
 }

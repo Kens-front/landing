@@ -11,6 +11,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { LearnDirectionModule } from './learn_direction/learn_direction.module';
 import { StudentProfileModule } from './student_profile/student_profile.module';
 import { MentorProfileModule } from './mentor_profile/mentor_profile.module';
+ 
 import { PaymentModule } from './payment/payment.module';
 import { LessonModule } from './lesson/lesson.module';
 import { MentorAvailabilityModule } from './mentor-availability/mentor-availability.module';
@@ -23,8 +24,9 @@ import { MessagesModule } from './messages/messages.module';
 import { AppGateway } from './app.gateway';
 import { GatewyModul } from './websocket/websocket.gateway';
 import { AnaliticsModule } from './analitics/analitics.module';
-import { LessonCreditsModule } from './lesson-credits/lesson-credits.module';
+import { LessonSlotsModule } from './lesson-slots/lesson-slot.module';
 import { LessonParticipantModule } from './lesson-participant/lesson-participant.module';
+import { LessonPackageModule } from './lesson-package/lesson-package.module';
 
 @Module({
   imports: [
@@ -38,7 +40,7 @@ import { LessonParticipantModule } from './lesson-participant/lesson-participant
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(), LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule, LessonCreditsModule, LessonParticipantModule],
+  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(),MentorPayoutModule, LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule, LessonSlotsModule, LessonParticipantModule, LessonPackageModule],
   controllers: [AppController],
   providers: [AppService ],
  

@@ -11,29 +11,32 @@ import { CreateLessonHandler } from './handlers/create-lesson.handler';
 import { UpdateLessonHandler } from './handlers/update-lesson.handler';
 import { GetLessonsHandler } from './handlers/get-lessons.handler';
 import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
-import { SetLessonHandler } from './handlers/set-lesson.handler';
+ 
 import { GetLessonHandler } from './handlers/get-lesson.handler';
-import { GetAvailableLessonsHandler } from './handlers/get-available-lessons.handler';
-import { CreateTrialLessonHandler } from './handlers/create-trial-lesson.handler';
+ 
 import { LessonSubscriber } from './subscribers/lesson.subscriber';
 import { MentorPayout } from 'src/mentor-payout/entities/mentor-payout.entity';
 import { User } from 'src/user/entities/user.entity';
-import { LessonCredit } from 'src/lesson-credits/entities/lesson-credit.entity';
+import { LessonSlots } from 'src/lesson-slots/entities/lesson-slot.entity';
 import { LessonParticipant } from 'src/lesson-participant/entities/lesson-participant.entity';
+import { UserService } from 'src/user/user.service';
+import { LessonCreditsService } from 'src/lesson-slots/lesson-slot.service';
+import { LessonParticipantService } from 'src/lesson-participant/lesson-participant.service';
+import { LessonPackage } from 'src/lesson-package/entities/lesson-package.entity';
 
 const handlers = [
   CreateLessonHandler,
-  CreateTrialLessonHandler,
+ 
   UpdateLessonHandler,
   GetLessonsHandler,
-  SetLessonHandler,
+ 
   GetLessonHandler,
-  GetAvailableLessonsHandler
+ 
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout, User, LessonCredit, LessonParticipant]), CqrsModule],
+  imports: [TypeOrmModule.forFeature([Lesson, MentorProfile, StudentProfile, Payment, MentorAvailability, MentorPayout, User, LessonSlots, LessonParticipant, LessonPackage]), CqrsModule],
   controllers: [LessonController],
-  providers: [LessonService, LessonSubscriber, ...handlers],
+  providers: [LessonService, LessonSubscriber, ...handlers, UserService, LessonCreditsService, LessonParticipantService],
 })
 export class LessonModule {}

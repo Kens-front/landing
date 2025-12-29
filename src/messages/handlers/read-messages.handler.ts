@@ -15,7 +15,6 @@ export class ReadMessagesHandler implements ICommandHandler<ReadMessagesCommand>
     async execute(command: ReadMessagesCommand): Promise<any> {
         const readAt = new Date().toISOString();
 
-        console.log(command)
         return this.message.createQueryBuilder('message')
         .update(Message)
         .set({

@@ -1,48 +1,59 @@
-import { CommandHandler, ICommandHandler, QueryBus } from '@nestjs/cqrs';
+import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In,  Not } from 'typeorm';
 import { HttpException } from '@nestjs/common';
 import { UpdateLessonCommand } from '../commands/update-lesson.command';
-import { Lesson, LESSON_STATUS } from '../entities/lesson.entity';
-import { StudentProfile } from 'src/student_profile/entities/student_profile.entity';
-import { GetMentorProfileQuery } from 'src/mentor_profile/queries/get-mentor-profile.query';
-import { MentorProfile } from 'src/mentor_profile/entities/mentor_profile.entity';
-import { MentorAvailability } from 'src/mentor-availability/entities/mentor-availability.entity';
+import { Lesson, LESSON_STATUS, LESSON_TYPES } from '../entities/lesson.entity';
+import { LessonSlots } from 'src/lesson-slots/entities/lesson-slot.entity';
+import { LessonSlotStatus } from 'src/lesson-slots/types';
+import { LessonPackage } from 'src/lesson-package/entities/lesson-package.entity';
+import { RoleList } from 'src/user/types';
 // Only status/info updates live here; schedule updates happen via create/set handlers
-
-
 @CommandHandler(UpdateLessonCommand)
-export class UpdateLessonHandler implements ICommandHandler<UpdateLessonCommand> {
+export class UpdateLessonHandler
+  implements ICommandHandler<UpdateLessonCommand>
+{
   constructor(
     @InjectRepository(Lesson)
     private readonly lessonRepository: Repository<Lesson>,
-    @InjectRepository(StudentProfile)
-    private readonly studentProfileRepository: Repository<StudentProfile>,
-    @InjectRepository(MentorProfile)
-    private readonly mentorProfile: Repository<MentorProfile>,
-    private readonly queryBus: QueryBus,
-    @InjectRepository(MentorAvailability) private availabilityRepo: Repository<MentorAvailability>
+
+    @InjectRepository(LessonPackage)
+    private readonly lessonPackage: Repository<LessonPackage>,
   ) {}
 
   async execute(command: UpdateLessonCommand): Promise<Lesson> {
-    const lesson = await this.lessonRepository
-      .createQueryBuilder('lesson')
-      .where('lesson.id = :id', { id: command.lessonid })
-      .getOne();
+    return this.lessonRepository.manager.transaction(
+      async (manager) => {
+        const lesson = await manager.findOne(Lesson, {
+          where: { id: command.lessonid },
+          relations: {participants: {lessonPackage: true}}
+        });
 
-    if (!lesson) {
-      throw new HttpException('No planned lesson found for the provided students', 404);
-    }
+        if (!lesson) {
+          throw new HttpException(
+            'No planned lesson found',
+            404,
+          );
+        }
+
+        // обновляем поля
+        Object.assign(lesson, command.updateLessonDto);
+
+        const slot = await manager.findOne(LessonSlots, {
+          where: { lesson: { id: lesson.id } },
+        });
+
+        if (!slot) {
+          throw new HttpException(
+            'Lesson credit not found',
+            404,
+          );
+        }
  
-    return this.lessonRepository.manager.transaction(async (transactionalEntityManager) => {
-      lesson.status = command.updateLessonDto.status;
-      lesson.notes = command.updateLessonDto.notes;
-      lesson.finePercent = command.updateLessonDto.finePercent;
-      lesson.lessonLink = command.updateLessonDto.lessonLink;
-      lesson.recordLink = command.updateLessonDto.recordLink;
-      lesson.rating = command.updateLessonDto.rating;
- 
-      return transactionalEntityManager.save(Lesson, lesson);
-    });
+        await manager.save(Lesson, lesson);
+        await manager.save(LessonSlots, slot);
+        return lesson
+      },
+    );
   }
 }

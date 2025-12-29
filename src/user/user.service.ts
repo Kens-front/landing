@@ -7,7 +7,7 @@ import { GetUserBy } from './queries/get-user-by.query';
 import { USER_PARAMS } from 'src/auth/constants';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { RoleList } from './types';
 
 @Injectable()
@@ -18,6 +18,9 @@ export class UserService {
     @InjectRepository(User) private readonly userRepository: Repository<User>
   ) {}
  
+  async findusersById(usersId: number []) {
+    return this.userRepository.find({where: {id: In(usersId)}})
+  }
 
   create(createUserDto: CreateUserDto) {
     return `This action returns all user`;

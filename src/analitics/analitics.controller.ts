@@ -1,17 +1,15 @@
-import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, Req, UseGuards } from '@nestjs/common';
 import { AnalyticsService } from './analitics.service';
+import { AuthGuard } from 'src/common/decorators/auth-guard';
 
 @Controller('analytics')
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
-  @Get('mentor/:userId')
-  getMentorAnalytics(@Param('userId', ParseIntPipe) userId: number) {
-    return this.analyticsService.getMentorAnalytics(userId);
+  @Get()
+  @UseGuards(AuthGuard)
+  getMentorAnalytics(@Req() req) {
+    return this.analyticsService.getSummary({id: Number(req.user.id), role: req.user.role})
   }
-
-  @Get('student/:userId')
-  getStudentAnalytics(@Param('userId', ParseIntPipe) userId: number) {
-    return this.analyticsService.getStudentAnalytics(userId);
-  }
+ 
 }

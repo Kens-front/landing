@@ -6,8 +6,9 @@ import { Achieve } from "src/achieve/entities/achieve.entity";
 import { Chat } from "src/chat/entities/chat.entity";
 import { Lesson } from "src/lesson/entities/lesson.entity";
 import { Payment } from "src/payment/entities/payment.entity";
-import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
+ 
 import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
+import { LessonPackage } from "src/lesson-package/entities/lesson-package.entity";
 
 
 @Entity({ name: 'users' })
@@ -69,18 +70,14 @@ export class User {
     })
     chats: Chat []
 
-
-    @ManyToMany(() => Lesson, (lesson) => lesson.users)
-    lessons: Lesson []
-
-    @OneToMany(() => LessonCredit, c => c.user)
-    lessonCredits: LessonCredit []
-
     @OneToMany(() => Payment, payment => payment.user)
     payments: Payment []
 
     @OneToMany(() => LessonParticipant, lp => lp.lesson)
     lessonParticipations: LessonParticipant []
+
+    @OneToMany(() => LessonPackage, lc => lc.user)
+    lessonPackages: LessonPackage []
  
     @BeforeUpdate()
     updateFullname() {

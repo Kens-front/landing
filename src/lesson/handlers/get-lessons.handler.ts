@@ -27,19 +27,17 @@ export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
 
     const qb = this.lessonRepo
       .createQueryBuilder('lesson')
-      .leftJoinAndSelect('lesson.users', 'users')
-      .where('lesson.date >= :start', {
-        start: start_date,
-      })
-      .andWhere('lesson.date <= :end', {
-        end: end_date,
-      });
+      .leftJoinAndSelect('lesson.participants', 'participants')
+      .leftJoinAndSelect('participants.user', 'user')
+      .leftJoinAndSelect('lesson.lessonSlots', 'lessonSlots')
+      .where('lessonSlots.date >= :start', { start: start_date });
 
-    if (end_date) {
-      qb.andWhere('lesson.date <= :end', { end: end_date });
-    }
+      if (end_date) {
+        qb.andWhere('lessonSlots.date <= :end', { end: end_date });
+      }
 
     if (!userId) {
+ 
       return qb.getMany();
     }
 
@@ -56,11 +54,11 @@ export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
         break;
 
       case 'mentor':
-        qb.andWhere('users.id = :userId', { userId });
+        qb.andWhere('participants.userId = :userId', { userId });
         break;
 
       case 'student':
-        qb.andWhere('users.id = :userId', { userId });
+        qb.andWhere('participants.userId = :userId', { userId });
         break;
 
       default:

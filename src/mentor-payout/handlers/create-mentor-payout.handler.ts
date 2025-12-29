@@ -7,7 +7,8 @@ import { HttpException } from "@nestjs/common";
 import { GetLessonQuery } from "src/lesson/queries/get-lesson.query";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { Lesson } from "src/lesson/entities/lesson.entity";
+import { Lesson, LESSON_TYPES } from "src/lesson/entities/lesson.entity";
+import { MENTOR_TYPES } from "src/mentor_profile/types";
 
 
 
@@ -20,7 +21,7 @@ export class CreateMentorPayoutHandler implements ICommandHandler<CreateMentorPa
 
 
     async execute(command: CreateMentorPayoutCommand): Promise<MentorPayout> {
-        const {userId, lessonId} = command.createMentorPayoutDto
+        const {userId, lessonId, amount, finalAmount, fineAmount} = command.createMentorPayoutDto
         const mentor = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile>(new GetMentorProfileQuery(userId))
 
         if (!mentor) {
@@ -38,9 +39,7 @@ export class CreateMentorPayoutHandler implements ICommandHandler<CreateMentorPa
         if (isPaidLesson) {
             throw new HttpException('Занятие уже оплачено', 409)
         }
-        const payout = this.payout.create({mentorId: mentor.id, lessonId, amount: lesson.price})
-
-        payout.lesson = lesson
+        const payout = this.payout.create({mentorId: mentor.id, lessonId, amount, fineAmount, finalAmount})
         return this.payout.save(payout)
     }
 }

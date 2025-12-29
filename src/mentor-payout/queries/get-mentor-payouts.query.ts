@@ -1,10 +1,8 @@
+import { User } from "src/user/entities/user.entity";
 
 
-
-export interface IMentorPayoutFilter {
-    userId: number
-}
+ 
 
 export class GetMentorPayoutsQuery {
-    constructor(public params: IMentorPayoutFilter) {}
+    constructor(public user: User, public filter: {start_date: string, end_date: string, userId: number}) {}
 }

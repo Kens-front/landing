@@ -1,10 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Req } from '@nestjs/common';
 import { MentorPayoutService } from './mentor-payout.service';
 import { CreateMentorPayoutDto } from './dto/create-mentor-payout.dto';
 import { UpdateMentorPayoutDto } from './dto/update-mentor-payout.dto';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CreateMentorPayoutCommand } from './commands/create-mentor-payout.command';
 import { GetMentorPayoutsQuery } from './queries/get-mentor-payouts.query';
+import { AuthGuard } from 'src/common/decorators/auth-guard';
+import { UpdateMentorPayoutCommand } from './commands/update-mentor-payout.command';
 
 @Controller('mentor-payout')
 export class MentorPayoutController {
@@ -20,10 +22,12 @@ export class MentorPayoutController {
   }
 
   @Get()
+  @UseGuards(AuthGuard)
   findAll(
-    @Query('userId') userId: string
+    @Req() req,
+    @Query() query
   ) {
-    return this.queryBus.execute(new GetMentorPayoutsQuery({userId: +userId}));
+    return this.queryBus.execute(new GetMentorPayoutsQuery(req.user, query));
   }
 
   @Get(':id')
@@ -33,7 +37,7 @@ export class MentorPayoutController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateMentorPayoutDto: UpdateMentorPayoutDto) {
-    return this.mentorPayoutService.update(+id, updateMentorPayoutDto);
+    return this.commandBus.execute(new UpdateMentorPayoutCommand({id: Number(id), ...updateMentorPayoutDto}))
   }
 
   @Delete(':id')

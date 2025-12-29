@@ -1,4 +1,5 @@
-import { IsNumber } from "class-validator";
+import { IsNumber, IsOptional } from "class-validator";
+import { Lesson } from "src/lesson/entities/lesson.entity";
 
 export class CreateMentorPayoutDto {
     @IsNumber()
@@ -6,4 +7,13 @@ export class CreateMentorPayoutDto {
 
     @IsNumber()
     lessonId: number
+
+    @IsOptional()
+    fineAmount?: number
+
+    @IsOptional()
+    amount?: number
+
+    @IsOptional()
+    finalAmount?: number
 }

@@ -5,14 +5,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { MentorPayout } from './entities/mentor-payout.entity';
 import { CreateMentorPayoutHandler } from './handlers/create-mentor-payout.handler';
 import { GetMentorPayoutsHandler } from './handlers/get-mentor-payouts.handler';
+import { UpdateMentorPayoutHandler } from './handlers/update-mentor-payout.handler';
 
 const handlers = [
   CreateMentorPayoutHandler,
-  GetMentorPayoutsHandler
+  GetMentorPayoutsHandler,
+  UpdateMentorPayoutHandler
 ]
 @Module({
-  imports: [],
-  controllers: [ ],
-  providers: [ ],
+  imports: [TypeOrmModule.forFeature([MentorPayout])],
+  controllers: [MentorPayoutController],
+  providers: [...handlers, MentorPayoutService],
 })
 export class MentorPayoutModule {}

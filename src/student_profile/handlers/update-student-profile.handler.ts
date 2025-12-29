@@ -59,7 +59,7 @@ import {
         let mentorChanged = false;
   
         // Обновление направления обучения, если есть
-        if (updateStudentProfileDto.learn_direction !== undefined) {
+        if (updateStudentProfileDto.learn_direction) {
           const learnDirection = await learnRepo.findOne({
             where: { id: updateStudentProfileDto.learn_direction },
           });
@@ -72,7 +72,7 @@ import {
         }
   
         // Обновление ментора, если передан mentorId
-        if (updateStudentProfileDto.mentorId !== undefined) {
+        if (updateStudentProfileDto.mentorId) {
           mentorProfile = await this.queryBus.execute<GetMentorProfileQuery, MentorProfile | null>(
             new GetMentorProfileQuery(updateStudentProfileDto.mentorId),
           );
@@ -84,6 +84,10 @@ import {
           if (!studentProfile.mentor || studentProfile.mentor.id !== mentorProfile.id) {
             studentProfile.mentor = mentorProfile;
             mentorChanged = true;
+
+            this.commandBus.execute(
+              new CreateChatEvent([studentProfile.userId, mentorProfile.userId]),
+            );
           }
         }
   
@@ -95,10 +99,6 @@ import {
         //     new CreateChatEvent([studentProfile.userId, mentorProfile.userId]),
         //   );
         // }
-
-        this.commandBus.execute(
-          new CreateChatEvent([studentProfile.userId, mentorProfile.userId]),
-        );
       });
   
       return { isOk: true };

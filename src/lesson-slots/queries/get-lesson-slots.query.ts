@@ -2,7 +2,7 @@
 
 
 
-export class GetLessonCreditsQuery {
+export class GetLessonSlotsQuery {
     constructor() {
         
     }

@@ -10,32 +10,62 @@ import { RoleList } from "../types";
 import { HttpException } from "@nestjs/common";
 import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-profile.query";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
-import { LessonCompleteEvent } from "src/lesson/events/lesson-completed.event";
+import { LessonSlotStatus } from "src/lesson-slots/types";
 
 
 @QueryHandler(GetUsersQuery)
 export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
   constructor(
-    @InjectRepository(User) private readonly userRepo: Repository<User>,
+    @InjectRepository(User) private readonly userRepo: Repository<User >,
     private readonly queryBus: QueryBus,
   ) {}
 
-  async execute(query: GetUsersQuery): Promise<User[]> {
+  async execute(query: GetUsersQuery): Promise<any[]> {
     const { requester, params } = query;
     const { userId, role, status, mentorId } = params || {};
 
     // Базовый query builder
     const qb = this.userRepo
-      .createQueryBuilder('user')
-      .leftJoinAndSelect('user.student_profile', 'student_profile')
-      .leftJoinAndSelect('user.mentor_profile', 'mentor_profile')
-      .leftJoinAndSelect('user.chats', 'chats')
-      .loadRelationCountAndMap(
-        'mentor_profile.students_count', // как будет называться поле в результирующем объекте
-        'mentor_profile.students',       // какую связь считаем
-      );
-      ;
+    .createQueryBuilder('user')
+    .leftJoinAndSelect('user.student_profile', 'student_profile')
+    .leftJoinAndSelect('user.mentor_profile', 'mentor_profile')
+    .leftJoinAndSelect('user.chats', 'chats')
+  
+    // payments пользователя (только paid)
+    .leftJoin(
+      'user.payments',
+      'payment',
+      'payment.status = :paid',
+      { paid: 'paid' },
+    )
+  
+    // lesson packages из платежей (только active)
+    .leftJoin(
+      'payment.lessonPackage',
+      'lesson_package',
+      'lesson_package.status = :active',
+      { active: 'active' },
+    )
+  
+    // 🔑 считаем разницу
+    .addSelect(
+      `
+      COALESCE(
+        SUM(lesson_package.totalCount - lesson_package.usedCount),
+        0
+      )
+      `,
+      'available_lessons',
+    )
+  
+    // ОБЯЗАТЕЛЬНО
+    .groupBy('user.id')
+    .addGroupBy('student_profile.id')
+    .addGroupBy('mentor_profile.id')
+    .addGroupBy('chats.id');
 
+
+    
     // ---------- Ролевое ограничение доступа ----------
     switch (requester.role) {
       case RoleList.ADMIN:
@@ -100,8 +130,12 @@ export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
     // Здесь можно добавить пагинацию:
     // if (params.limit) qb.take(params.limit);
     // if (params.offset) qb.skip(params.offset);
+    const { entities, raw } = await qb.getRawAndEntities();
 
-    const users = await qb.getMany();
+    const users = entities.map((user, index) => ({
+      ...user,
+      availableLessons: Number(raw[index].available_lessons),
+    }));
     return users;
   }
 }

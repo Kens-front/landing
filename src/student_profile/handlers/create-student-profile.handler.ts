@@ -24,6 +24,7 @@ export class CreateStudentProfileHandler implements ICommandHandler<CreateStuden
         const { userId, learn_direction } = command.createStudentProfileDto;
 
         const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, userId.toString()));
+        let direction = null;
 
         if (!user) {
             throw new Error("User not found");
@@ -33,9 +34,12 @@ export class CreateStudentProfileHandler implements ICommandHandler<CreateStuden
             throw new Error("User already has a mentor profile");
         }
 
-        const direction = await this.directionRepo.findOne({
-            where: { id: learn_direction }
-        });
+        if (learn_direction) {
+            direction = await this.directionRepo.findOne({
+                where: { id: learn_direction }
+            });
+        }
+ 
 
         const profile = this.studentRepo.create({
             user,

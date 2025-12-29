@@ -21,7 +21,7 @@ export class GetMentorProfileHandler implements IQueryHandler<GetMentorProfileQu
         // const user = await this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, `${profile.userId}`));
         
         if (!profile) {
-            throw new HttpException('not found', 404);
+            throw new HttpException('Данный ментор не найден', 404);
         }
         return { ...profile, learn_directions: profile.learn_directions?.map(ld => ld.id), studentsCount: profile.students?.length};
     }

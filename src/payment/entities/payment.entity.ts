@@ -1,8 +1,8 @@
-import { LessonCredit } from "src/lesson-credits/entities/lesson-credit.entity";
-import { LESSON_TYPES } from "src/lesson/entities/lesson.entity";
-import { Column, CreateDateColumn, Entity,  JoinColumn,  ManyToOne,  OneToMany,  PrimaryGeneratedColumn } from "typeorm";
+ import { LESSON_TYPES } from "src/lesson/entities/lesson.entity";
+import { Column, CreateDateColumn, Entity,  JoinColumn,  ManyToOne,  OneToMany,  OneToOne,  PrimaryGeneratedColumn } from "typeorm";
 import { LESSON_DURATION, PAYMENT_STATUS } from "../types";
 import { User } from "src/user/entities/user.entity";
+import { LessonPackage } from "src/lesson-package/entities/lesson-package.entity";
  
 
 @Entity('payment')
@@ -43,7 +43,8 @@ export class Payment {
 
   @Column({ type: 'timestamp', nullable: true })
   paidAt: Date;
-
-  @OneToMany(() => LessonCredit, c => c.payment)
-  lessonCredits: LessonCredit []
+ 
+  @OneToOne(() => LessonPackage, lp => lp.payment)
+  @JoinColumn({name: 'lessonPackageId'})
+  lessonPackage: LessonPackage
 }

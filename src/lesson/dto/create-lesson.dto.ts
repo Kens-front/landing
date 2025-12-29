@@ -40,5 +40,5 @@ export class CreateLessonDto {
     lessonLink?: string 
  
     @IsOptional()
-    kind?: string 
+    kind?: LESSON_TYPES 
 }
