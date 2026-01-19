@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
 import { HomeworkService } from './homework.service';
 import { CreateHomeworkDto } from './dto/create-homework.dto';
 import { UpdateHomeworkDto } from './dto/update-homework.dto';
@@ -7,6 +7,7 @@ import { CreateHomeWorkCommand } from './commands/create-homework.command';
 import { UpdateHomeWorkCommand } from './commands/update-homework.command';
 import { GetHomeWorksQuery } from './queries/get-homeworks.query';
 import { GetHomeworkQuery } from './queries/get-homework.query';
+import { AuthGuard } from 'src/common/decorators/auth-guard';
 
 @Controller('homework')
 export class HomeworkController {
@@ -22,8 +23,9 @@ export class HomeworkController {
   }
 
   @Get()
-  findAll() {
-    return this.homeworkService.findAll();
+  @UseGuards(AuthGuard)
+  findAll(@Req() req) {
+    return this.queryBus.execute(new GetHomeWorksQuery(req.user));
   }
 
   @Get(':id')
@@ -31,10 +33,10 @@ export class HomeworkController {
     return this.queryBus.execute(new GetHomeworkQuery(+id))
   }
 
-  @Get('/user/:id')
-  findAllByUserId(@Param('id') id: string) {
-    return this.queryBus.execute(new GetHomeWorksQuery(+id));
-  }
+  // @Get('/user/:id')
+  // findAllByUserId(@Param('id') id: string) {
+  //   return this.queryBus.execute(new GetHomeWorksQuery(+id));
+  // }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateHomeworkDto: UpdateHomeworkDto) {

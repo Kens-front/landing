@@ -88,7 +88,7 @@ export class AnalyticsService {
      */
     const myCompletedLessonCount = await this.lessonRepo
       .createQueryBuilder('lesson')
-      .innerJoin('lesson.users', 'user', 'user.id = :uid', { uid: studentUserId })
+      .innerJoin('lesson.participants', 'user', 'user.id = :uid', { uid: studentUserId })
       .where('lesson.status = :status', { status: LESSON_STATUS.COMPLETED })
       .getCount();
 

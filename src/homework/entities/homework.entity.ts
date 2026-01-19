@@ -1,5 +1,5 @@
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { EHomeworkStatus } from "../types";
 
 @Entity('homework')
@@ -24,4 +24,10 @@ export class Homework {
 
     @Column({nullable: true})
     studentId: number
+
+    @CreateDateColumn({type: 'timestamptz'})
+    createAt: Date
+
+    @UpdateDateColumn({type: 'timestamptz'})
+    updateAt: Date
 }

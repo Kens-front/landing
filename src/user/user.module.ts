@@ -12,19 +12,20 @@ import { StudentProfile } from 'src/student_profile/entities/student_profile.ent
 import { GetStudentProfilesByMentorIdHandler } from '../user/handlers/get-student-profiles-by-mentro-id.handler';
 import { GetUserFullHandler } from './handlers/get-user-full.handler';
 import { UpdateUserFullHandler } from './handlers/update-user-full.handler';
- 
+import { UpdateAvatarHandler } from './handlers/update-avatar.handler';
+
 const handlers = [
   GetUsersHandler,
   GetUserByHandler,
   GetUserFullHandler,
   UpdateUserFullHandler,
   UpdateUserHandler,
-  GetStudentProfilesByMentorIdHandler
+  GetStudentProfilesByMentorIdHandler,
+  UpdateAvatarHandler
 ]
 @Module({
   imports: [TypeOrmModule.forFeature([User, MentorProfile, StudentProfile, LearnDirection])],
   controllers: [UserController],
   providers: [UserService, ...handlers],
 })
-export class UserModule {}
- 
+export class UserModule { }

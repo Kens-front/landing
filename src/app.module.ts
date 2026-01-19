@@ -27,6 +27,7 @@ import { AnaliticsModule } from './analitics/analitics.module';
 import { LessonSlotsModule } from './lesson-slots/lesson-slot.module';
 import { LessonParticipantModule } from './lesson-participant/lesson-participant.module';
 import { LessonPackageModule } from './lesson-package/lesson-package.module';
+import { MetrikaModule } from './metrika/metrika.module';
 
 @Module({
   imports: [
@@ -40,7 +41,7 @@ import { LessonPackageModule } from './lesson-package/lesson-package.module';
     entities: [],
     synchronize: true,
     autoLoadEntities: true,
-  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(),MentorPayoutModule, LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule, LessonSlotsModule, LessonParticipantModule, LessonPackageModule],
+  }), GatewyModul, UserModule, AuthModule, AdminModule, CqrsModule.forRoot(),MentorPayoutModule, LearnDirectionModule, StudentProfileModule, MentorProfileModule, PaymentModule, LessonModule, MentorAvailabilityModule, AchieveModule, RequestModule, HomeworkModule, ChatModule, MessagesModule, AnaliticsModule, LessonSlotsModule, LessonParticipantModule, LessonPackageModule, MetrikaModule],
   controllers: [AppController],
   providers: [AppService ],
  

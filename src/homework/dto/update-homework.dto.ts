@@ -7,4 +7,7 @@ export class UpdateHomeworkDto extends PartialType(CreateHomeworkDto) {
     @IsString()
     @IsOptional()
     status: EHomeworkStatus
+
+    @IsString()
+    initialCode: string;
 }

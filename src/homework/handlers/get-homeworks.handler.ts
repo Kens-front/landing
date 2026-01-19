@@ -18,9 +18,9 @@ export class GetHomeWorksHandler implements IQueryHandler<GetHomeWorksQuery> {
     ) {}
 
     async execute(query: GetHomeWorksQuery): Promise<Homework []> {
- 
+        
 
-        const user = await this.user.findOne({where: {id: query.userId}})
+        const {user} = query
         if (user.role === RoleList.ADMIN) {
             return this.homework.find();
         }
@@ -30,12 +30,12 @@ export class GetHomeWorksHandler implements IQueryHandler<GetHomeWorksQuery> {
             const mentorPropfile = await this.mentor.findOne({where: {userId: user.id}, relations: ['students']})
 
  
-            return this.homework.find({where: {studentId: In(mentorPropfile?.students?.map(student => student.id))}})
+            return this.homework.find({where: {studentId: In(mentorPropfile?.students?.map(student => student.id))},  relations: {student: {user: true}}})
         }
 
         const student = await this.student.findOne({where: {userId: user.id}})
 
  
-        return (await this.homework.find({where: {studentId: student.id}, relations: ['student']}))
+        return  this.homework.find({where: {studentId: student.id}, relations: {student: {user: true}}})
     }
 }

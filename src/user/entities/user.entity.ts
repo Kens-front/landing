@@ -40,6 +40,12 @@ export class User {
     @Column()
     password: string
 
+    @Column({nullable: true})
+    about: string
+
+    @Column({nullable: true})
+    avatar: string
+
     @Column({
         type: 'enum',
         enum: USER_STATUSES,

@@ -21,7 +21,7 @@ async function bootstrap() {
       transformOptions: { enableImplicitConversion: true }, // Преобразование типов (например, строка в число)
     }),
   );
-  await app.listen(3000);
+  await app.listen(5000);
 }
 bootstrap();
   

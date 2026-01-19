@@ -4,6 +4,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Homework } from "../entities/homework.entity";
 import { Repository } from "typeorm";
 import { StudentProfile } from "src/student_profile/entities/student_profile.entity";
+import { HttpException } from "@nestjs/common";
 
 
 
@@ -18,13 +19,15 @@ export class CreateHomeworkHandler implements ICommandHandler<CreateHomeWorkComm
 
     async execute(command: CreateHomeWorkCommand): Promise<Homework> {
         const {studentId, ...data} = command.createHomeWork
-        const student = await this.student.findOne({where: {id: studentId}})
+        const student = await this.student.findOne({where: {userId: studentId}})
+
+        if (!student) {
+            throw new HttpException('Студент не найден', 404)
+        }
 
         const homework = this.homework.create(data)
 
-        if (student) {
-            homework.student = student
-        }
+        homework.student = student
         
         return this.homework.save(homework);
     }

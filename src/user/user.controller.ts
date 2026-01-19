@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, Query, UseGuards, Req, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -13,11 +13,15 @@ import { GetUsersQuery } from './queries/get-users.query';
 import { GetUsersQueryParamsDto } from './dto/get-users.dto';
 import { CurrentUser } from 'src/common/decorators/current-user';
 import { User } from './entities/user.entity';
- 
+
 import { AuthGuard } from 'src/common/decorators/auth-guard';
 import { GetUserFullQuery } from './queries/get-user-full.query';
 import { UpdateUserFullCommand } from './commands/update-user-full.command';
- 
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
+import { UpdateAvatarCommand } from './commands/update-avatar.command';
+
 
 @Controller('user')
 export class UserController {
@@ -26,17 +30,17 @@ export class UserController {
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
     private readonly eventBus: EventBus,
-  ) {}
+  ) { }
 
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
     try {
       return this.userService.create(createUserDto);
-    } catch(e) {
+    } catch (e) {
       new HttpException(e, 400);
     }
   }
- 
+
   @Get('/ws')
   ws() {
     this.eventBus.publish(new LessonCompleteEvent([3]))
@@ -58,6 +62,13 @@ export class UserController {
     return this.queryBus.execute(new GetUserFullQuery(+id))
   }
 
+
+  @Get('/profile')
+  @UseGuards(AuthGuard)
+  getProfile(@Req() req) {
+    return this.queryBus.execute(new GetUserFullQuery(req.user.id))
+  }
+
   @Get('/by-mentor/:id')
   findAllByMentorId(@Param('id') id: string) {
     return this.queryBus.execute(new GetStudentProfilesByMentorIdQuery(+id))
@@ -72,7 +83,7 @@ export class UserController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     // Теперь автоматически загружает связанные профили благодаря eager: true
-    return this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, id ))
+    return this.queryBus.execute(new GetUserBy(USER_PARAMS.ID, id))
   }
 
   @Get(':id/with-relations')
@@ -91,9 +102,40 @@ export class UserController {
     );
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.commandBus.execute(new UpdateUserCommand(+id, updateUserDto));
+
+  @Patch('/profile/avatar')
+  @UseGuards(AuthGuard)
+  @UseInterceptors(FileInterceptor('avatar', {
+    storage: diskStorage({
+      destination: './uploads',
+      filename: (req, file, callback) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname)
+        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+        callback(null, filename)
+      }
+    }),
+    fileFilter: (req, file, callback) => {
+      if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
+        return callback(new Error('Only image files are allowed!'), false)
+      }
+
+      callback(null, true);
+    },
+
+    limits: {
+      fileSize: 15 * 1024 * 1024 // 15 МБ в байтах
+    }
+  }))
+  updateProfileAvatar(@Req() req, @UploadedFile() file: Express.Multer.File,) {
+    const user = req.user
+    const userId = user ? Number(user.id) : 0
+
+
+    if (!file) {
+      return this.commandBus.execute(new UpdateAvatarCommand(userId, ''))
+    }
+    return this.commandBus.execute(new UpdateAvatarCommand(userId, file?.path))
   }
 
   @Delete(':id')
