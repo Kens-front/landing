@@ -93,18 +93,6 @@ export class UserController {
   }
 
   @Patch("full/:id")
-  async updateFull(
-    @Param("id") id: number,
-    @Body() dto: any
-  ) {
-    return this.commandBus.execute(
-      new UpdateUserFullCommand(id, dto)
-    );
-  }
-
-
-  @Patch('/profile/avatar')
-  @UseGuards(AuthGuard)
   @UseInterceptors(FileInterceptor('avatar', {
     storage: diskStorage({
       destination: './uploads',
@@ -127,16 +115,56 @@ export class UserController {
       fileSize: 15 * 1024 * 1024 // 15 МБ в байтах
     }
   }))
-  updateProfileAvatar(@Req() req, @UploadedFile() file: Express.Multer.File,) {
-    const user = req.user
-    const userId = user ? Number(user.id) : 0
+  async updateFull(
+    @Param("id") id: number,
+    @Body() dto: any,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
 
+    console.log('file', file)
+    const user = JSON.parse(dto.user)
+    const profile = JSON.parse(dto.profile)
 
-    if (!file) {
-      return this.commandBus.execute(new UpdateAvatarCommand(userId, ''))
-    }
-    return this.commandBus.execute(new UpdateAvatarCommand(userId, file?.path))
+    return this.commandBus.execute(
+      new UpdateUserFullCommand(id, { user: { ...user, avatar: file?.path }, profile })
+    );
   }
+
+
+  // @Patch('/profile/avatar')
+  // @UseGuards(AuthGuard)
+  // @UseInterceptors(FileInterceptor('avatar', {
+  //   storage: diskStorage({
+  //     destination: './uploads',
+  //     filename: (req, file, callback) => {
+  //       const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //       const ext = extname(file.originalname)
+  //       const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //       callback(null, filename)
+  //     }
+  //   }),
+  //   fileFilter: (req, file, callback) => {
+  //     if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
+  //       return callback(new Error('Only image files are allowed!'), false)
+  //     }
+
+  //     callback(null, true);
+  //   },
+
+  //   limits: {
+  //     fileSize: 15 * 1024 * 1024 // 15 МБ в байтах
+  //   }
+  // }))
+  // updateProfileAvatar(@Req() req, @UploadedFile() file: Express.Multer.File,) {
+  //   const user = req.user
+  //   const userId = user ? Number(user.id) : 0
+
+
+  //   if (!file) {
+  //     return this.commandBus.execute(new UpdateAvatarCommand(userId, ''))
+  //   }
+  //   return this.commandBus.execute(new UpdateAvatarCommand(userId, file?.path))
+  // }
 
   @Delete(':id')
   remove(@Param('id') id: string) {

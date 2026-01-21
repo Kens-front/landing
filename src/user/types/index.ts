@@ -22,4 +22,5 @@ export interface ITokenData {
     last_name: string
     role: Role
     email: string
+    avatar: string | null
 }

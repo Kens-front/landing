@@ -13,7 +13,7 @@ export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-  ) {}
+  ) { }
 
   /**
    * Обновляем только сущность User (без профилей).
@@ -37,6 +37,8 @@ export class UpdateUserHandler implements ICommandHandler<UpdateUserCommand> {
       'phone',
       'login',
       'status',
+      'about',
+      'avatar'
     ];
 
     let hasChanges = false;

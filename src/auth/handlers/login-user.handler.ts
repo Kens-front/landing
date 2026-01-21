@@ -14,11 +14,11 @@ export class LoginUserHandler implements ICommandHandler<LoginUserCommand> {
     constructor(
         private queryBus: QueryBus,
         private jwt: JwtPort
-    ) {}
+    ) { }
 
     async execute(command: LoginUserCommand): Promise<ILoginResponse> {
         const candidate = await this.queryBus.execute(new GetUserBy(USER_PARAMS.LOGIN, command.user.login))
-        
+
 
         if (!candidate) {
             throw new HttpException('Такого пользователя не существует', 404);
@@ -31,11 +31,12 @@ export class LoginUserHandler implements ICommandHandler<LoginUserCommand> {
         }
 
         const tokenData = {
-            id: candidate.id, 
+            id: candidate.id,
             role: candidate.role,
             first_name: candidate.first_name,
-            last_name: candidate.last_name, 
-            email: candidate.email
+            last_name: candidate.last_name,
+            email: candidate.email,
+            avatar: candidate.avatar
         }
 
         const token = this.jwt.generateToken(tokenData)
