@@ -16,27 +16,25 @@ export class GetLessonHandler implements IQueryHandler<GetLessonQuery> {
     constructor(
         @InjectRepository(Lesson) private readonly lesson: Repository<Lesson>,
         private queryBus: QueryBus,
-    ) {}
+    ) { }
 
-    async execute(query: GetLessonQuery): Promise<Omit<Lesson, 'students' | 'calculateMentorPayout' > & {
-        studentIds: number [], 
-        studentFullname: string 
+    async execute(query: GetLessonQuery): Promise<Omit<Lesson, 'students' | 'calculateMentorPayout'> & {
+        studentIds: number[],
+        studentFullname: string
         mentorFullname: string
     } | null> {
-        const lesson = await this.lesson.findOne({where: {id: query.lessonId}, relations: ['participants', 'lessonSlots']})
+        const lesson = await this.lesson.findOne({ where: { id: query.lessonId }, relations: ['participants', 'lessonSlots'] })
 
         const studentId = lesson.participants.find(user => user.role === RoleList.STUDENT)?.userId
         const mentorId = lesson.participants.find(user => user.role === RoleList.MENTOR)?.userId
 
- 
+
         const [student, mentor] = await Promise.all([
             this.queryBus.execute(new GetUserFullQuery(studentId)),
             this.queryBus.execute(new GetUserFullQuery(mentorId))]
         )
 
 
-        console.log('lesson', lesson)
- 
         if (!student || !mentor) {
             throw new HttpException('Не найден ментор или студент', 404)
         }
@@ -45,7 +43,7 @@ export class GetLessonHandler implements IQueryHandler<GetLessonQuery> {
             throw new HttpException('Данное занятие не найдено', 404)
         }
         return {
-            ...lesson, 
+            ...lesson,
             studentIds: lesson.participants.map(student => student.userId),
             studentFullname: student.user.fullname,
             mentorFullname: mentor.user.fullname,

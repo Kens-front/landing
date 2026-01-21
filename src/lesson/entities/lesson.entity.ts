@@ -2,46 +2,46 @@ import { LessonSlots } from "src/lesson-slots/entities/lesson-slot.entity";
 import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
 import { MentorPayout } from "src/mentor-payout/entities/mentor-payout.entity";
 import { LESSON_DURATION } from "src/payment/types";
- 
+
 import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 export enum LESSON_STATUS {
-    AVAILABLE = 'available',
-    PLANNED = 'planned',
-    COMPLETED = 'completed',
-    CANCELLED = 'cancelled',
+  AVAILABLE = 'available',
+  PLANNED = 'planned',
+  COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
 }
 
 export enum LESSON_PAYOUTS {
-    PAID = 'paid',
-    PENDING = 'pending',
-    CANCELLED = 'cancelled',
+  PAID = 'paid',
+  PENDING = 'pending',
+  CANCELLED = 'cancelled',
 }
 
 export enum LESSON_TYPES {
-    MULTIPLE = 'multiple',
-    BASE = 'base',
-    PREMIUM = 'premium',
-    TRIAL = 'trial',
-    FREE = 'free'
+  MULTIPLE = 'multiple',
+  BASE = 'base',
+  PREMIUM = 'premium',
+  TRIAL = 'trial',
+  FREE = 'free'
 }
 
 export const MENTOR_PAYOUTS = {
-    base: 1200,
-    premium: 1600
+  base: 3200,
+  premium: 1800
 };
 
-@Entity({name: 'lessons'})
+@Entity({ name: 'lessons' })
 export class Lesson {
   @PrimaryGeneratedColumn()
   id: number
 
-  @Column({type: 'varchar', length: 5, nullable: true})
+  @Column({ type: 'varchar', length: 5, nullable: true })
   start_time: string
 
   @Column({ type: 'varchar', length: 5, nullable: true })
   end_time: string
 
-  @Column({type: 'varchar', length: 10, nullable: true})
+  @Column({ type: 'varchar', length: 10, nullable: true })
   date: string
 
   @Column({
@@ -66,7 +66,7 @@ export class Lesson {
   lessonType: LESSON_TYPES;
 
   /** Цена занятия в копейках */
-  @Column({ type: 'int', default: 0 })
+  @Column({ type: 'int', default: 5 })
   price: number;
 
 
@@ -80,14 +80,14 @@ export class Lesson {
   recordLink: string | null;
 
   @Column({ type: 'text', nullable: true })
-  notes: string | null; 
+  notes: string | null;
 
   @OneToOne(() => MentorPayout, (payout) => payout.lesson)
-  @JoinColumn({name: 'payoutId'})
+  @JoinColumn({ name: 'payoutId' })
   payout: MentorPayout;
 
   @OneToMany(() => LessonSlots, slot => slot.lesson)
-  lessonSlots?: LessonSlots [];
+  lessonSlots?: LessonSlots[];
 
   @Column({ type: 'int', nullable: true })
   rating: number | null;
@@ -98,5 +98,5 @@ export class Lesson {
     { cascade: false },
   )
   participants: LessonParticipant[];
-  
+
 }

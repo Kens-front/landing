@@ -16,24 +16,25 @@ import { User } from "src/user/entities/user.entity";
 
 
 
-@QueryHandler(GetMentorPayoutsQuery) 
+@QueryHandler(GetMentorPayoutsQuery)
 export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQuery> {
     constructor(
         @InjectRepository(MentorPayout) private readonly payout: Repository<MentorPayout>,
         private queryBus: QueryBus
-    ) {}
+    ) { }
 
-    private rolesFilter: Record<RoleList, (params: Partial<any>) => Promise<MentorPayout [] | undefined>> = {
+    private rolesFilter: Record<RoleList, (params: Partial<any>) => Promise<MentorPayout[] | undefined>> = {
         //@ts-ignore
         admin: (params) => {
-            console.log(params)
-            return this.payout.find({where: {
-                mentorId: params.mentorId,
-                createAt: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date))
-            }, relations: {lesson: true, mentor: {user: true}}})
+            return this.payout.find({
+                where: {
+                    mentorId: params.mentorId,
+                    createAt: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date))
+                }, relations: { lesson: true, mentor: { user: true } }
+            })
         },
         mentor: async (params) => {
-            const {userId, ...filter} = params;
+            const { userId, ...filter } = params;
 
             const mentor = await this.queryBus.execute(new GetMentorProfileQuery(userId))
 
@@ -41,18 +42,20 @@ export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQu
                 throw new HttpException('mentor has not found', 404)
             }
 
-            return this.payout.find({where: {
+            return this.payout.find({
+                where: {
                     mentorId: params.mentorId,
                     createAt: Between(new Date(params.start_date), new Date(params.end_date))
-                }, relations: {lesson: true, mentor: {user: true}}})
+                }, relations: { lesson: true, mentor: { user: true } }
+            })
         },
         student: () => undefined
     }
-    async execute(query: GetMentorPayoutsQuery): Promise<MentorPayout []> {
+    async execute(query: GetMentorPayoutsQuery): Promise<MentorPayout[]> {
         const role = query.user.role
- 
- 
-        
-        return this.rolesFilter[role]({...query.filter});
+
+
+
+        return this.rolesFilter[role]({ ...query.filter });
     }
 }

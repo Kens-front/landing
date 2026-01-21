@@ -12,19 +12,17 @@ export class LessonPackageController {
     private readonly lessonPackageService: LessonPackageService,
     private queryBus: QueryBus,
     private commandBus: CommandBus
-  ) {}
+  ) { }
 
   @Post()
   create(@Body() createLessonPackageDto: CreateLessonPackageDto) {
     return this.lessonPackageService.create(createLessonPackageDto);
   }
- 
+
 
   @Get()
   findOne(@Query() query: any) {
-    console.log(query)
-    const array = query.userIds  || []
-    console.log(array)
+    const array = query.userIds || []
     return this.queryBus.execute(new GetLessonPackageQuery(array.map(item => Number(item))));
   }
 

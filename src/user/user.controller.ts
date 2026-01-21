@@ -121,12 +121,22 @@ export class UserController {
     @UploadedFile() file: Express.Multer.File,
   ) {
 
-    console.log('file', file)
-    const user = JSON.parse(dto.user)
-    const profile = JSON.parse(dto.profile)
+    let payload: Record<'user' | 'profile', Record<string, string>> = { user: {}, profile: {} };
+
+    if (typeof dto.user === 'string' && typeof dto.profile === 'string') {
+      const user = JSON.parse(dto.user)
+      const profile = JSON.parse(dto.profile)
+      user.avatar = file?.path;
+
+      payload.user = user
+      payload.profile = profile
+    } else {
+      payload = dto
+    }
+
 
     return this.commandBus.execute(
-      new UpdateUserFullCommand(id, { user: { ...user, avatar: file?.path }, profile })
+      new UpdateUserFullCommand(id, payload)
     );
   }
 

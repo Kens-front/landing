@@ -13,7 +13,7 @@ export class LessonCreditsController {
     private readonly lessonCreditsService: LessonCreditsService,
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus
-  ) {}
+  ) { }
 
   @Post()
   create(@Body() createLessonSlottDto: CreateLessonSlotDto) {
@@ -27,7 +27,6 @@ export class LessonCreditsController {
 
   @Get('/by-filter')
   findOne(@Query('userIds') userIds: string) {
-    console.log(userIds)
     const array = userIds.split(',')
     return this.queryBus.execute
   }

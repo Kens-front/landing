@@ -6,7 +6,7 @@ import { LearnDirection } from "src/learn_direction/entities/learn_direction.ent
 import { MentorAvailability } from "src/mentor-availability/entities/mentor-availability.entity";
 import { MentorPayout } from "src/mentor-payout/entities/mentor-payout.entity";
 
-@Entity({name: 'mentor-profile'})
+@Entity({ name: 'mentor-profile' })
 export class MentorProfile {
     @PrimaryGeneratedColumn()
     id: number
@@ -30,11 +30,14 @@ export class MentorProfile {
     learn_directions: LearnDirection[]
 
     @OneToMany(() => MentorAvailability, (availability) => availability.mentor_profile, { cascade: true })
-    availability_slots: MentorAvailability []
+    availability_slots: MentorAvailability[]
 
     @Column()
     userId: number
 
+    @Column({ nullable: true })
+    tags: string
+
     @OneToMany(() => MentorPayout, (payout) => payout.mentor)
-    payouts: MentorPayout []
+    payouts: MentorPayout[]
 }

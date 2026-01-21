@@ -1,6 +1,6 @@
 
 export const LESSON_PRICES = {
-    base: 2500,
-    premium: 3200,
+    base: 2600,
+    premium: 3600,
     trial: 0
 }
