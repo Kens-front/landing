@@ -15,13 +15,18 @@ import { LessonParticipant } from "src/lesson-participant/entities/lesson-partic
 
 export enum LESSON_STATUS_CHANGE_REASON {
     COMPLETED_SUCCESSFULLY = 'completed_successfully',
-    STUDENT_NO_SHOW = 'student_no_show',
-    MENTOR_NO_SHOW = 'mentor_no_show',
-    MENTOR_LATE = 'mentor_late',
-    SCHEDULED_RESCHEDULE = 'scheduled_reschedule'
+    SCHEDULED_RESCHEDULE = 'scheduled_reschedule',
+    DISRESPECTFUL_STUDENT = 'disrespectful_student',
+    RESPECTFUL_STUDENT = 'respectful_student',
+    DISRESPECTFUL_MENTOR = 'disrespectful_mentor',
+    RESPECTFUL_MENTOR = 'respectful_mentor'
+}
 
-
-    // ... другие причины ...
+interface PayoutCalculation {
+    amount: number;
+    fineAmount: number;
+    finalAmount: number;
+    payoutStatus: string;
 }
 
 
@@ -41,12 +46,18 @@ export class UpdateLessonSlotHandler implements ICommandHandler<UpdateLessonSlot
         const { lessonId, dto } = command;
         const { status, reason } = dto;
 
-        // Загружаем слот и связанную информацию в рамках транзакции
+        // Валидация входных данных
+        if (!reason) {
+            throw new HttpException('Reason for status change is required', 400);
+        }
+
+        // Загружаем слот и связанную информацию
         const lessonSlot = await this.entityManager.findOne(LessonSlots, {
             where: { lesson: { id: lessonId } },
             relations: {
                 lesson: {
-                    participants: { user: { mentor_profile: true }, lessonPackage: true }, // Загружаем пакеты ученика
+                    participants: { user: { mentor_profile: true }, lessonPackage: true },
+                    studentGroup: { students: true },
                 },
             },
         });
@@ -55,40 +66,106 @@ export class UpdateLessonSlotHandler implements ICommandHandler<UpdateLessonSlot
             throw new HttpException('Lesson slot not found', 404);
         }
 
-        // Находим ментора и ученика
+        const isGroupLesson = lessonSlot.lesson.isGroupLesson;
+
+        // Находим ментора и учеников
         const mentorParticipant = lessonSlot.lesson.participants.find(p => p.role === RoleList.MENTOR);
-        const studentParticipant = lessonSlot.lesson.participants.find(p => p.role === RoleList.STUDENT);
+        const studentParticipants = lessonSlot.lesson.participants.filter(p => p.role === RoleList.STUDENT);
 
         if (!mentorParticipant) {
             throw new HttpException('Mentor not found for the lesson', 404);
         }
-        if (!studentParticipant) {
-            throw new HttpException('Student not found for the lesson', 404);
+
+        if (studentParticipants.length === 0) {
+            throw new HttpException('No students found for the lesson', 404);
         }
 
-        // Проверяем, что reason передан
-        if (!reason) {
-            throw new HttpException('Reason for status change is required', 400);
+        if (!mentorParticipant.user?.mentor_profile) {
+            throw new HttpException('Mentor profile not found', 404);
+        }
+
+        // Для групповых занятий разрешаем только завершение
+        if (isGroupLesson && reason !== LESSON_STATUS_CHANGE_REASON.COMPLETED_SUCCESSFULLY) {
+            throw new HttpException(
+                'Group lessons can only be completed successfully. Cancellation or rescheduling is not supported.',
+                400
+            );
         }
 
         // Начинаем транзакцию
         return await this.entityManager.transaction(async transactionalEntityManager => {
             // Обновляем статус слота
             lessonSlot.status = status;
-            // Обновляем статус у связанного занятия
-
             lessonSlot.expiresAt = new Date();
-
-
-
 
             // Сохраняем обновлённые сущности
             await transactionalEntityManager.save([lessonSlot.lesson, lessonSlot]);
 
-            // Вызываем специфическую логику в зависимости от причины
-            await this.handleStatusChangeByReason(transactionalEntityManager, lessonSlot, reason, mentorParticipant, studentParticipant);
+            // Обрабатываем изменение статуса в зависимости от причины
+            if (isGroupLesson) {
+                // Для групповых занятий
+                await this.handleGroupLessonCompletion(
+                    transactionalEntityManager,
+                    lessonSlot,
+                    mentorParticipant,
+                    studentParticipants
+                );
+            } else {
+                // Для индивидуальных занятий
+                await this.handleStatusChangeByReason(
+                    transactionalEntityManager,
+                    lessonSlot,
+                    reason,
+                    mentorParticipant,
+                    studentParticipants[0]
+                );
+            }
 
             return lessonSlot;
+        });
+    }
+
+    /**
+     * Обрабатывает завершение группового занятия
+     * @param entityManager - менеджер транзакций
+     * @param lessonSlot - слот занятия
+     * @param mentorParticipant - участник-ментор
+     * @param studentParticipants - массив участников-студентов
+     */
+    private async handleGroupLessonCompletion(
+        entityManager: EntityManager,
+        lessonSlot: LessonSlots,
+        mentorParticipant: LessonParticipant,
+        studentParticipants: LessonParticipant[]
+    ) {
+        const mentor = mentorParticipant.user;
+        const lesson = lessonSlot.lesson;
+
+        // Списываем занятия у всех студентов из их пакетов
+        for (const studentParticipant of studentParticipants) {
+            const lessonPackage = studentParticipant.lessonPackage;
+            if (lessonPackage) {
+                // Для групповых занятий также списываем 1 занятие
+                lessonPackage.usedCount = (lessonPackage.usedCount || 0) + 1;
+                await entityManager.save(LessonPackage, lessonPackage);
+            }
+        }
+
+        // Рассчитываем выплату ментору
+        // Для групповых занятий можно использовать коэффициент за количество студентов
+        const studentCount = studentParticipants.length;
+        await this.createMentorPayoutForGroupLesson(
+            entityManager,
+            lesson,
+            mentor,
+            studentCount
+        );
+
+        console.log('Group lesson completed:', {
+            lessonId: lesson.id,
+            mentorId: mentor.id,
+            studentCount,
+            studentsProcessed: studentParticipants.map(sp => sp.userId),
         });
     }
 
@@ -99,153 +176,319 @@ export class UpdateLessonSlotHandler implements ICommandHandler<UpdateLessonSlot
         mentorParticipant: LessonParticipant,
         studentParticipant: LessonParticipant
     ) {
-        // Определяем, был ли ученик, использующий абонемент
-        const lessonPackage = studentParticipant.lessonPackage; // Предполагается, что связь lessonPackage есть в LessonParticipant
+        const lessonPackage = studentParticipant.lessonPackage;
+        const mentor = mentorParticipant.user;
 
         switch (reason) {
             case LESSON_STATUS_CHANGE_REASON.COMPLETED_SUCCESSFULLY:
                 // Занятие проведено успешно
-                // 1. Если ученик использовал абонемент, увеличиваем usedCount
-                // 2. Создаём payout для ментора
-                await this.createMentorPayout(entityManager, lessonSlot.lesson, mentorParticipant.userId, 'completed_successfully');
+                // Ментор получает полную оплату (с учетом штрафа, если есть)
+                await this.createMentorPayout(
+                    entityManager,
+                    lessonSlot.lesson,
+                    mentor,
+                    reason
+                );
                 break;
 
-            // TODO - изменить стоимость платежа
-            case LESSON_STATUS_CHANGE_REASON.STUDENT_NO_SHOW:
-                // Ученик не пришёл
-                // 1. Увеличиваем usedCount, т.к. занятие списывается как "потерянное" для ученика
-                //   if (lessonPackage) {
-                //       lessonPackage.usedCount = (lessonPackage.usedCount || 0) + 1;
-                //       await entityManager.save(LessonPackage, lessonPackage);
-                //   }
-                // 2. Создаём payout для ментора (возможно, с пометкой или штрафом)
-                await this.createMentorPayout(entityManager, lessonSlot.lesson, mentorParticipant.userId, 'student_no_show');
+            case LESSON_STATUS_CHANGE_REASON.DISRESPECTFUL_STUDENT:
+                // Ученик не пришёл - не вина ментора
+                // Ментор получает полную оплату
+                await this.createMentorPayout(
+                    entityManager,
+                    lessonSlot.lesson,
+                    mentor,
+                    reason
+                );
                 break;
 
-            case LESSON_STATUS_CHANGE_REASON.MENTOR_NO_SHOW:
-                // Ментор не пришёл
-                // 1. Не увеличиваем usedCount, т.к. вина школы
-                // 2. Создаём payout для ментора с пометкой отмены или штрафа
+            case LESSON_STATUS_CHANGE_REASON.DISRESPECTFUL_MENTOR:
+                // Ментор не пришёл - вина ментора
+                // Возвращаем занятие в пакет ученика
                 if (lessonPackage) {
-                    lessonPackage.usedCount = (lessonPackage.usedCount || 0) - 1;
+                    lessonPackage.usedCount = Math.max(0, (lessonPackage.usedCount || 0) - 1);
                     await entityManager.save(LessonPackage, lessonPackage);
                 }
-                await this.createMentorPayout(entityManager, lessonSlot.lesson, mentorParticipant.userId, 'mentor_no_show');
+                // Ментор НЕ получает оплату и получает штраф
+                await this.createMentorPayout(
+                    entityManager,
+                    lessonSlot.lesson,
+                    mentor,
+                    reason
+                );
                 break;
 
-
-            case LESSON_STATUS_CHANGE_REASON.MENTOR_LATE:
-                // Отмена ментором в последнюю минуту
-                // 1. Не увеличиваем usedCount
-                // 2. Создаём payout для ментора с пометкой штрафа
-                await this.createMentorPayout(entityManager, lessonSlot.lesson, mentorParticipant.userId, 'mentor_late');
-                break;
-
-            case LESSON_STATUS_CHANGE_REASON.SCHEDULED_RESCHEDULE:
-
+            case LESSON_STATUS_CHANGE_REASON.RESPECTFUL_STUDENT:
+            case LESSON_STATUS_CHANGE_REASON.RESPECTFUL_MENTOR:
+                // Плановый перенос занятия
+                // Возвращаем занятие в пакет ученика
                 if (lessonPackage) {
-                    lessonPackage.usedCount = (lessonPackage.usedCount || 0) - 1;
+                    lessonPackage.usedCount = Math.max(0, (lessonPackage.usedCount || 0) - 1);
                     await entityManager.save(LessonPackage, lessonPackage);
                 }
-                // Отмена ментором в последнюю минуту
-                // 1. Не увеличиваем usedCount
-                // 2. Создаём payout для ментора с пометкой штрафа
-                await this.createMentorPayout(entityManager, lessonSlot.lesson, mentorParticipant.userId, 'mentor_late');
+                // Ментор не получает оплату (перенос без штрафа)
+                await this.createMentorPayout(
+                    entityManager,
+                    lessonSlot.lesson,
+                    mentor,
+                    reason
+                );
                 break;
 
             default:
-                // Можно логировать или выбросить ошибку, если причина неизвестна
-                console.warn(`Unknown reason for status change: ${reason}`);
-                break;
+                throw new HttpException(`Unknown reason for status change: ${reason}`, 400);
         }
     }
 
-    // Вспомогательный метод для создания payout
-    private async createMentorPayout(
+    /**
+     * Создает выплату для ментора за групповое занятие
+     * @param entityManager - менеджер транзакций
+     * @param lesson - занятие
+     * @param mentor - пользователь-ментор с профилем
+     * @param studentCount - количество студентов в группе
+     */
+    private async createMentorPayoutForGroupLesson(
         entityManager: EntityManager,
         lesson: Lesson,
-        mentorUserId: number,
-        scenario: 'completed_successfully' | 'student_no_show' | 'mentor_no_show' | 'mentor_late' | 'scheduled_reschedule'
+        mentor: User,
+        studentCount: number
     ) {
-        // Здесь вы рассчитываете `amount`, `fineAmount`, `finalAmount` в зависимости от сценария
-        // и типа ментора/занятия, как в вашем старом коде
-
-        let finalAmount = 0;
-        let fineAmount = 0;
-        let payoutStatus = 'pending'; // Статус payout
-
-        // Примерная логика (нужно адаптировать под ваши бизнес-правила)
-        const mentor = await entityManager.findOne(User, { // Не забудьте импортировать User
-            where: { id: mentorUserId },
-            relations: ['mentor_profile']
-        });
-
-        if (mentor && mentor.mentor_profile) {
-            finalAmount = this.calculateFinalAmount(lesson, mentor.mentor_profile.level as MENTOR_TYPES, lesson.duration);
-
-            switch (scenario) {
-                case 'completed_successfully':
-                    // Базовая оплата
-                    finalAmount = finalAmount * (lesson.finePercent / 100) // Пример: штраф = 0 оплаты
-                    fineAmount = lesson.finePercent / 100; // Пример: штраф = цена занятия
-                    payoutStatus = 'pending';
-                    break;
-                case 'student_no_show':
-                    finalAmount = lesson.price * 0.2; // Пример: штраф = 0 оплаты
-                    // Ментор получает оплату
-                    payoutStatus = 'pending';
-                    break;
-                case 'mentor_no_show':
-                    // Штраф ментору, finalAmount может быть 0 или отрицательным
-                    finalAmount = 0; // Пример: штраф = 0 оплаты
-                    fineAmount = lesson.price / 2; // Пример: штраф = цена занятия
-                    payoutStatus = 'pending'; // Или 'fine_applied'
-                    break;
-                case 'mentor_late':
-                    // Штраф ментору
-                    finalAmount = 0; // Пример
-                    fineAmount = lesson.price * 0.2; // Пример штрафа
-                    payoutStatus = 'pending'; // Или 'fine_applied'
-                    break;
-                case 'scheduled_reschedule':
-                    fineAmount = lesson.price; // Пример штрафа
-                    payoutStatus = 'pending'; // Или 'fine_applied'
-                    break;
-            }
+        if (!mentor.mentor_profile) {
+            throw new HttpException('Mentor profile not found', 404);
         }
 
-        // Вычисляем базовую сумму (например, цену занятия)
-        const amount = lesson.price;
+        const mentorLevel = mentor.mentor_profile.level as MENTOR_TYPES;
+        const baseAmount = lesson.price;
 
-        console.log('finalAmount', finalAmount);
-        console.log('fineAmount', fineAmount);
+        // Для групповых занятий используем множитель по количеству студентов
+        // Базовый коэффициент: 1.0 за первого студента, +0.3 за каждого последующего
+        const groupMultiplier = 1.0 + (studentCount - 1) * 0.3;
+
+        // Рассчитываем выплату для группового занятия
+        const payoutCalculation = this.calculatePayoutForGroupLesson(
+            baseAmount,
+            mentorLevel,
+            lesson.duration,
+            lesson.finePercent,
+            studentCount,
+            groupMultiplier
+        );
+
+        console.log('Group lesson payout calculation:', {
+            mentorLevel,
+            baseAmount,
+            duration: lesson.duration,
+            finePercent: lesson.finePercent,
+            studentCount,
+            groupMultiplier,
+            result: payoutCalculation
+        });
+
+        // Создаем выплату
         await this.commandBus.execute(
             new CreateMentorPayoutCommand({
-                userId: mentorUserId,
-                amount: amount,
-                fineAmount: fineAmount,
-                finalAmount: finalAmount,
+                userId: mentor.id,
+                amount: payoutCalculation.amount,
+                fineAmount: payoutCalculation.fineAmount,
+                finalAmount: payoutCalculation.finalAmount,
                 lessonId: lesson.id,
             })
         );
     }
 
-    // Ваши старые вспомогательные методы, возможно, с адаптацией
-    private calculateFinalAmount(lesson: Lesson, mentorType: MENTOR_TYPES, duration: LESSON_DURATION) {
-        const MENTOR_KOEFICIENTS = {
+    /**
+     * Создает выплату для ментора с учетом всех факторов
+     * @param entityManager - менеджер транзакций
+     * @param lesson - занятие
+     * @param mentor - пользователь-ментор с профилем
+     * @param scenario - сценарий завершения занятия
+     */
+    private async createMentorPayout(
+        entityManager: EntityManager,
+        lesson: Lesson,
+        mentor: User,
+        scenario: LESSON_STATUS_CHANGE_REASON
+    ) {
+        if (!mentor.mentor_profile) {
+            throw new HttpException('Mentor profile not found', 404);
+        }
+
+        const mentorLevel = mentor.mentor_profile.level as MENTOR_TYPES;
+        const baseAmount = lesson.price;
+
+        // Рассчитываем выплату в зависимости от сценария
+        const payoutCalculation = this.calculatePayoutByScenario(
+            baseAmount,
+            mentorLevel,
+            lesson.duration,
+            lesson.finePercent,
+            scenario
+        );
+
+        console.log('Payout calculation:', {
+            scenario,
+            mentorLevel,
+            baseAmount,
+            duration: lesson.duration,
+            finePercent: lesson.finePercent,
+            result: payoutCalculation
+        });
+
+        // Создаем выплату
+        await this.commandBus.execute(
+            new CreateMentorPayoutCommand({
+                userId: mentor.id,
+                amount: payoutCalculation.amount,
+                fineAmount: payoutCalculation.fineAmount,
+                finalAmount: payoutCalculation.finalAmount,
+                lessonId: lesson.id,
+            })
+        );
+    }
+
+    /**
+     * Рассчитывает выплату для ментора за групповое занятие
+     * @param baseAmount - базовая цена занятия
+     * @param mentorLevel - уровень ментора
+     * @param duration - длительность занятия
+     * @param finePercent - процент штрафа из lesson
+     * @param studentCount - количество студентов
+     * @param groupMultiplier - множитель за групповое занятие
+     * @returns объект с расчетом выплаты
+     */
+    private calculatePayoutForGroupLesson(
+        baseAmount: number,
+        mentorLevel: MENTOR_TYPES,
+        duration: LESSON_DURATION,
+        finePercent: number,
+        studentCount: number,
+        groupMultiplier: number
+    ): PayoutCalculation {
+        // Коэффициенты для разных уровней менторов
+        const MENTOR_COEFFICIENTS = {
+            [MENTOR_TYPES.JUNIOR]: 0.4,
+            [MENTOR_TYPES.MIDDLE]: 0.5,
+            [MENTOR_TYPES.SENIOR]: 0.6,
             [MENTOR_TYPES.BASE]: 0.5,
             [MENTOR_TYPES.PREMIUM]: 0.75,
         };
 
+        // Корректировка по длительности занятия
+        const DURATION_COEFFICIENTS = {
+            [LESSON_DURATION.MIN]: 1.0,      // 60 минут - базовая ставка
+            [LESSON_DURATION.AVERAGE]: 0.95, // 90 минут - небольшая скидка
+            [LESSON_DURATION.MAX]: 0.9,      // 120 минут - большая скидка
+        };
 
-        const koef = MENTOR_KOEFICIENTS[mentorType] || 0;
+        const mentorCoef = MENTOR_COEFFICIENTS[mentorLevel] || MENTOR_COEFFICIENTS[MENTOR_TYPES.BASE];
+        const durationCoef = DURATION_COEFFICIENTS[duration] || 1.0;
 
-        let calculatedAmount = koef * lesson.price;
+        // Базовый расчет оплаты ментора с учетом группового множителя
+        const basePayoutAmount = baseAmount * mentorCoef * durationCoef * groupMultiplier;
 
-        if (duration === LESSON_DURATION.MAX) {
-            calculatedAmount = calculatedAmount * 0.9; // Пример скидки
+        let amount = baseAmount * studentCount; // Общая цена = цена за студента * количество студентов
+        let fineAmount = 0;
+        let finalAmount = 0;
+
+        // Для групповых занятий всегда успешное завершение
+        if (finePercent > 0) {
+            fineAmount = Math.round(basePayoutAmount * (finePercent / 100));
+            finalAmount = Math.round(basePayoutAmount - fineAmount);
+        } else {
+            finalAmount = Math.round(basePayoutAmount);
         }
 
-        return calculatedAmount;
+        return {
+            amount,
+            fineAmount,
+            finalAmount,
+            payoutStatus: 'pending',
+        };
+    }
+
+    /**
+     * Рассчитывает выплату для ментора в зависимости от сценария
+     * @param baseAmount - базовая цена занятия
+     * @param mentorLevel - уровень ментора
+     * @param duration - длительность занятия
+     * @param finePercent - процент штрафа из lesson
+     * @param scenario - сценарий завершения занятия
+     * @returns объект с расчетом выплаты
+     */
+    private calculatePayoutByScenario(
+        baseAmount: number,
+        mentorLevel: MENTOR_TYPES,
+        duration: LESSON_DURATION,
+        finePercent: number,
+        scenario: LESSON_STATUS_CHANGE_REASON
+    ): PayoutCalculation {
+        // Коэффициенты для разных уровней менторов
+        const MENTOR_COEFFICIENTS = {
+            [MENTOR_TYPES.JUNIOR]: 0.4,
+            [MENTOR_TYPES.MIDDLE]: 0.5,
+            [MENTOR_TYPES.SENIOR]: 0.6,
+            [MENTOR_TYPES.BASE]: 0.5,
+            [MENTOR_TYPES.PREMIUM]: 0.75,
+        };
+
+        // Корректировка по длительности занятия
+        const DURATION_COEFFICIENTS = {
+            [LESSON_DURATION.MIN]: 1.0,      // 60 минут - базовая ставка
+            [LESSON_DURATION.AVERAGE]: 0.95, // 90 минут - небольшая скидка
+            [LESSON_DURATION.MAX]: 0.9,      // 120 минут - большая скидка
+        };
+
+        const mentorCoef = MENTOR_COEFFICIENTS[mentorLevel] || MENTOR_COEFFICIENTS[MENTOR_TYPES.BASE];
+        const durationCoef = DURATION_COEFFICIENTS[duration] || 1.0;
+
+        // Базовый расчет оплаты ментора
+        const basePayoutAmount = baseAmount * mentorCoef * durationCoef;
+
+        let amount = baseAmount;
+        let fineAmount = 0;
+        let finalAmount = 0;
+
+        switch (scenario) {
+            case LESSON_STATUS_CHANGE_REASON.COMPLETED_SUCCESSFULLY:
+                // Занятие проведено успешно
+                // Применяем штраф, если он есть (finePercent - это процент от 0 до 100)
+                if (finePercent > 0) {
+                    fineAmount = Math.round(basePayoutAmount * (finePercent / 100));
+                    finalAmount = basePayoutAmount - fineAmount;
+                } else {
+                    finalAmount = basePayoutAmount;
+                }
+                break;
+
+            case LESSON_STATUS_CHANGE_REASON.DISRESPECTFUL_STUDENT:
+                // Ученик не пришел - не вина ментора
+                // Ментор получает полную оплату
+                finalAmount = basePayoutAmount * 0.3;
+                break;
+
+            case LESSON_STATUS_CHANGE_REASON.DISRESPECTFUL_MENTOR:
+                // Ментор не пришел - серьезное нарушение
+                // Ментор НЕ получает оплату и получает штраф (50% от цены занятия)
+                fineAmount = baseAmount;
+                finalAmount = 0;
+                break;
+
+            case LESSON_STATUS_CHANGE_REASON.RESPECTFUL_MENTOR:
+            case LESSON_STATUS_CHANGE_REASON.RESPECTFUL_STUDENT:
+                // Плановый перенос - штрафов нет
+                // Ментор не получает оплату (занятие не состоялось)
+                finalAmount = 0;
+                break;
+
+            default:
+                throw new HttpException(`Unknown scenario: ${scenario}`, 400);
+        }
+
+        return {
+            amount,
+            fineAmount,
+            finalAmount,
+            payoutStatus: 'pending',
+        };
     }
 }

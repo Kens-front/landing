@@ -1,5 +1,6 @@
 import { Homework } from "src/homework/entities/homework.entity";
 import { LearnDirection } from "src/learn_direction/entities/learn_direction.entity";
+import { LESSON_TYPES } from "src/lesson/entities/lesson.entity";
  
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 import { MENTOR_TYPES } from "src/mentor_profile/types";
@@ -51,4 +52,6 @@ export class StudentProfile {
     @OneToMany(() => Homework, (homework) => homework.student)
     homeworks: Homework []
 
+    @Column({default: LESSON_TYPES.BASE, nullable: true})
+    lessonFormat: LESSON_TYPES
 }

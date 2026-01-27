@@ -90,6 +90,10 @@ import {
             );
           }
         }
+
+        if (updateStudentProfileDto.lessonFormat) {
+          studentProfile.lessonFormat = updateStudentProfileDto.lessonFormat
+        }
   
         await studentRepo.save(studentProfile);
   

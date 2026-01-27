@@ -2,6 +2,7 @@ import { PartialType } from '@nestjs/mapped-types';
 import { CreateStudentProfileDto } from './create-student_profile.dto';
 import { IsOptional } from 'class-validator';
 import { MENTOR_TYPES } from 'src/mentor_profile/types';
+import { LESSON_TYPES } from 'src/lesson/entities/lesson.entity';
 
 export class UpdateStudentProfileDto extends PartialType(CreateStudentProfileDto) {
     @IsOptional()
@@ -21,4 +22,7 @@ export class UpdateStudentProfileDto extends PartialType(CreateStudentProfileDto
 
     @IsOptional()
     learn_directions: number []
+
+    @IsOptional()
+    lessonFormat?: LESSON_TYPES
 }

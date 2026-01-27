@@ -2,6 +2,7 @@ import { LessonSlots } from "src/lesson-slots/entities/lesson-slot.entity";
 import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
 import { MentorPayout } from "src/mentor-payout/entities/mentor-payout.entity";
 import { LESSON_DURATION } from "src/payment/types";
+import { StudentGroup } from "src/student-group/entities/student-group.entity";
 
 import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToMany, OneToOne, PrimaryGeneratedColumn } from "typeorm";
 export enum LESSON_STATUS {
@@ -22,7 +23,8 @@ export enum LESSON_TYPES {
   BASE = 'base',
   PREMIUM = 'premium',
   TRIAL = 'trial',
-  FREE = 'free'
+  FREE = 'free',
+  GROUP = 'group'
 }
 
 export const MENTOR_PAYOUTS = {
@@ -89,7 +91,7 @@ export class Lesson {
   @OneToMany(() => LessonSlots, slot => slot.lesson)
   lessonSlots?: LessonSlots[];
 
-  @Column({ type: 'int', nullable: true })
+  @Column({ type: 'int', nullable: true, default: 5 })
   rating: number | null;
 
   @OneToMany(
@@ -98,5 +100,17 @@ export class Lesson {
     { cascade: false },
   )
   participants: LessonParticipant[];
+
+  // Для групповых занятий - связь с группой студентов
+  @ManyToOne(() => StudentGroup, { nullable: true })
+  @JoinColumn({ name: 'studentGroupId' })
+  studentGroup: StudentGroup;
+
+  @Column({ nullable: true })
+  studentGroupId: number;
+
+  // Флаг группового занятия
+  @Column({ default: false })
+  isGroupLesson: boolean;
 
 }

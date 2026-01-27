@@ -31,14 +31,21 @@ export class CreateLessonDto {
     notes?: string
 
     @IsArray()
-    studentIds: number []
+    studentIds: number[]
 
     @IsNumber()
     mentorId: number
 
     @IsOptional()
-    lessonLink?: string 
- 
+    lessonLink?: string
+
     @IsOptional()
-    kind?: LESSON_TYPES 
+    kind?: LESSON_TYPES
+
+    @IsOptional()
+    isGroupLesson?: boolean
+
+    @IsOptional()
+    @IsNumber()
+    studentGroupId?: number
 }

@@ -1,4 +1,5 @@
 import { LessonParticipant } from "src/lesson-participant/entities/lesson-participant.entity";
+import { LESSON_TYPES } from "src/lesson/entities/lesson.entity";
 import { Payment } from "src/payment/entities/payment.entity";
 import { LESSON_DURATION } from "src/payment/types";
 import { User } from "src/user/entities/user.entity";
@@ -8,6 +9,9 @@ import { Column, Entity, PrimaryGeneratedColumn, CreateDateColumn, OneToOne, Man
 export class LessonPackage {
     @PrimaryGeneratedColumn()
     id: number
+
+    @Column({nullable: true})
+    type: LESSON_TYPES
 
     @Column()
     duration: LESSON_DURATION

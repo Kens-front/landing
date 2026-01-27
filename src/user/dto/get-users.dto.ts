@@ -1,4 +1,4 @@
-import { IsOptional, IsEnum, IsNumber } from "class-validator";
+import { IsOptional, IsEnum, IsNumber, IsString } from "class-validator";
 import { RoleList } from "../types";
 import { USER_STATUSES } from "../types";
 
@@ -18,5 +18,9 @@ export class GetUsersQueryParamsDto {
     @IsOptional()
     @IsNumber()
     mentorId?: number;
+
+    @IsOptional()
+    @IsString()
+    onlyGroup?: string;
   }
   

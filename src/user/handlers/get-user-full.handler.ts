@@ -30,6 +30,7 @@ export class GetUserFullHandler implements IQueryHandler<GetUserFullQuery> {
     }
 
     let profile = null;
+ 
 
     if (user.role === RoleList.MENTOR) {
       profile = await this.queryBus.execute(

@@ -25,10 +25,11 @@ export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQu
 
     private rolesFilter: Record<RoleList, (params: Partial<any>) => Promise<MentorPayout[] | undefined>> = {
         //@ts-ignore
-        admin: (params) => {
+        admin: async (params) => {
+            const mentor = await this.queryBus.execute(new GetMentorProfileQuery(params.mentorId));
             return this.payout.find({
                 where: {
-                    mentorId: params.mentorId,
+                    mentorId: mentor?.id,
                     createAt: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date))
                 }, relations: { lesson: true, mentor: { user: true } }
             })

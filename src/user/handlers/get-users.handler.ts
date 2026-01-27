@@ -88,7 +88,13 @@ export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
         qb.innerJoin('user.student_profile', 'sp_for_scope')
           .andWhere('sp_for_scope.mentorId = :mentorIdScope', {
             mentorIdScope: mentorProfile.id,
+          })
+
+        if (Number(params.onlyGroup)) {
+             qb.andWhere('sp_for_scope.lessonFormat != :groupFormat', {
+            groupFormat: 'group',
           });
+        }
 
         break;
       }

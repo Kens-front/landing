@@ -44,7 +44,7 @@ export class GetLessonHandler implements IQueryHandler<GetLessonQuery> {
         }
         return {
             ...lesson,
-            studentIds: lesson.participants.map(student => student.userId),
+            studentIds: lesson.participants.filter(p => p.role === RoleList.STUDENT).map(student => student.userId),
             studentFullname: student.user.fullname,
             mentorFullname: mentor.user.fullname,
         }

@@ -43,7 +43,9 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
 
     private readonly userService: UserService,
     private readonly lessonCreditService: LessonCreditsService,
-  ) {}
+  ) { }
+
+  notTrialLessons = [LESSON_TYPES.BASE, LESSON_TYPES.GROUP, LESSON_TYPES.FREE, LESSON_TYPES.PREMIUM]
 
   async execute(command: CreateLessonCommand): Promise<Lesson> {
     const { kind, mentorId, studentIds, date, start_time, notes, lessonLink } =
@@ -53,8 +55,8 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
     // 1) Пользователи
     // ------------------------------------------------
     const usersId = [mentorId, ...studentIds];
-    
-    const {foundUsers, students, mentor, mentorProfile} = await this.getUsers(usersId, studentIds);
+
+    const { foundUsers, students, mentor, mentorProfile } = await this.getUsers(usersId);
 
     // ------------------------------------------------
     // 3) Длительность и end_time
@@ -62,29 +64,45 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
     // trial: фикс
     // non-trial: берём duration из payment у доступного кредита
     let lessonDuration: LESSON_DURATION;
-    let lessonPackage: LessonPackage | null = null;
+    let lessonPackages: LessonPackage [] | null = null;
 
     if (kind === 'trial') {
       lessonDuration = LESSON_DURATION.MIN;
-    } else {
+    }
+    else if(kind === 'group') {
+        lessonDuration = LESSON_DURATION.AVERAGE;
+
+        lessonPackages = await this.lessonPackageRepo.find({
+          where: { 
+            userId: In(studentIds),
+            type: LESSON_TYPES.GROUP
+          },
+        });
+
+        if (!lessonPackages.length) {
+          throw new HttpException('Нет доступного', 404);
+        }
+    }
+    else {
       // Тут твоя исходная логика: берём один AVAILABLE слот
       // (если по факту у тебя non-trial может быть только один студент — это идеально)
-      lessonPackage = await this.lessonPackageRepo.findOne({
+      lessonPackages = await this.lessonPackageRepo.find({
         where: { userId: In(studentIds) },
       });
 
-      if (!lessonPackage) {
+      console.log('lessonPackages', lessonPackages);
+      if (!lessonPackages.length) {
         throw new HttpException('Нет доступного', 404);
       }
 
-      lessonDuration = lessonPackage.duration
+      lessonDuration = lessonPackages[0].duration
     }
 
     const end_time = addMinutesToTime(start_time, lessonDuration);
 
     const startDateTime = formatDateToISO(date, start_time);
     const endDateTime = formatDateToISO(date, end_time);
-
+ 
     // ------------------------------------------------
     // 4) Проверка пересечений по всем участникам
     // ------------------------------------------------
@@ -153,18 +171,18 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
       });
 
       await em.save(Lesson, lesson);
- 
 
-   
+      const participants = foundUsers.map(user =>
+        em.create(LessonParticipant, {
+          lesson,
+          userId: user.id,
+          role: user.role,
+          user, // если у тебя есть relation ManyToOne -> User
+          lessonPackage: user.role === RoleList.STUDENT ? lessonPackages?.find(lp => lp.userId === user.id) : null,
+        })
+      );
 
-      const participants = [];
-
-      foundUsers.forEach(user => participants.push(this.lessonParticipantRepo.create({
-        ...user, 
-        lesson, 
-        userId: user.id, 
-        lessonPackage: user.role === RoleList.STUDENT ? lessonPackage : null
-      })));
+      await em.save(LessonParticipant, participants);
 
 
       const slot = this.lessonSlotRepo.create({
@@ -177,26 +195,27 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
         status: LessonSlotStatus.BOOKED
       })
 
+
+
+      if (this.notTrialLessons.includes(kind) && lessonPackages) {
+        lessonPackages?.forEach(lp => ++lp.usedCount)
  
- 
-      if (kind === LESSON_TYPES.BASE) {
-        lessonPackage.usedCount +=1
-        await em.save(LessonPackage, lessonPackage)
+        await em.save(LessonPackage, lessonPackages)
       }
 
-        
+
       lesson.price = this.getLessonPrice(lesson.lessonType, lesson.duration)
- 
-        // Опционально: проставляем связь lesson -> lessonCredit (у тебя она есть)
-    
+      console.log('lesson', participants);
+      // Опционально: проставляем связь lesson -> lessonCredit (у тебя она есть)
+
       await Promise.all([
         await em.save(LessonParticipant, participants),
         await em.save(LessonSlots, slot),
         await em.save(Lesson, lesson),
       ])
-    
- 
- 
+
+
+
       // Вернём lesson (при желании можно загрузить relations)
       return lesson;
     });
@@ -208,15 +227,13 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
     return priceForHour * (duration / 60);
   }
 
-  private async getUsers(usersId: number [], studentIds: number []) {
+  private async getUsers(usersId: number[]) {
     const foundUsers = await this.userService.findusersById(usersId);
 
     const mentor = foundUsers.find((u) => u.role === RoleList.MENTOR);
     const students = foundUsers.filter((u) => u.role === RoleList.STUDENT);
 
-    if (!mentor || students.length !== studentIds.length) {
-      throw new HttpException('Недостаточно пользователей', 403);
-    }
+
 
     // ------------------------------------------------
     // 2) Профиль ментора
@@ -231,31 +248,31 @@ export class CreateLessonHandler implements ICommandHandler<CreateLessonCommand>
 
     return {
       foundUsers,
-      mentor, 
+      mentor,
       students,
       mentorProfile
     }
   }
 
-  async getOverlaps(usersId: number [], date: string, start_time: string, end_time: string) {
+  async getOverlaps(usersId: number[], date: string, start_time: string, end_time: string) {
     const usersOverlaps = await this.lessonRepo
-    .createQueryBuilder('lesson')
-    .leftJoin('lesson.participants', 'participants')
-    .where('participants.userId IN (:...ids)', { ids: usersId })
-    .andWhere('lesson.date = :date', { date })
-    .andWhere('lesson.status = :status', { status: 'planned' })
-    .andWhere(':start < lesson.end_time AND :end > lesson.start_time', {
-      start: start_time,
-      end: end_time,
-    })
-    .getCount();
+      .createQueryBuilder('lesson')
+      .leftJoin('lesson.participants', 'participants')
+      .where('participants.userId IN (:...ids)', { ids: usersId })
+      .andWhere('lesson.date = :date', { date })
+      .andWhere('lesson.status = :status', { status: 'planned' })
+      .andWhere(':start < lesson.end_time AND :end > lesson.start_time', {
+        start: start_time,
+        end: end_time,
+      })
+      .getCount();
 
     if (usersOverlaps > 0) {
       throw new ConflictException('Кто-то из пользователей не сможет в это время');
     }
   }
 
-  async checkMentorAvailabilty(mentorProfileId: number, date: string, startDateTime: Date, endDateTime: Date ) {
+  async checkMentorAvailabilty(mentorProfileId: number, date: string, startDateTime: Date, endDateTime: Date) {
     const availability = await this.availabilityRepo.find({
       where: { mentorProfileId, date },
     });

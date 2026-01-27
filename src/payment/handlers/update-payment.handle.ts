@@ -46,7 +46,8 @@ export class UpdatePaymentHandler
           const lessonPackage = manager.create(LessonPackage, {
             duration: payment.lesson_duration,
             totalCount: payment.lessons_count, 
-            userId: payment.userId
+            userId: payment.userId,
+            type: payment.lessonType
           })
       
           lessonPackage.payment = payment
