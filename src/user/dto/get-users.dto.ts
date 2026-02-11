@@ -22,5 +22,11 @@ export class GetUsersQueryParamsDto {
     @IsOptional()
     @IsString()
     onlyGroup?: string;
+
+
+    @IsOptional()
+    @IsString()
+    lessonFormat?: string;
+
   }
   

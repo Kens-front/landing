@@ -50,6 +50,6 @@ export class CreateStudentGroupHandler implements ICommandHandler<CreateStudentG
       active: true,
     });
 
-    return await this.studentGroupRepo.save(group);
+    return this.studentGroupRepo.save(group);
   }
 }

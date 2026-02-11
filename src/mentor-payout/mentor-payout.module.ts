@@ -6,11 +6,13 @@ import { MentorPayout } from './entities/mentor-payout.entity';
 import { CreateMentorPayoutHandler } from './handlers/create-mentor-payout.handler';
 import { GetMentorPayoutsHandler } from './handlers/get-mentor-payouts.handler';
 import { UpdateMentorPayoutHandler } from './handlers/update-mentor-payout.handler';
+import { UpdateMentorPayoutsHandler } from './handlers/update-mentor-payouts.handler';
 
 const handlers = [
   CreateMentorPayoutHandler,
   GetMentorPayoutsHandler,
-  UpdateMentorPayoutHandler
+  UpdateMentorPayoutHandler,
+  UpdateMentorPayoutsHandler
 ]
 @Module({
   imports: [TypeOrmModule.forFeature([MentorPayout])],

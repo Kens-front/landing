@@ -6,9 +6,7 @@ import { And, Between, LessThanOrEqual, MoreThanOrEqual, Repository } from "type
 import { RoleList } from "src/user/types";
 import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-profile.query";
 import { HttpException } from "@nestjs/common";
-import { GetUserBy } from "src/user/queries/get-user-by.query";
-import { USER_PARAMS } from "src/auth/constants";
-import { User } from "src/user/entities/user.entity";
+ 
 
 
 
@@ -23,15 +21,16 @@ export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQu
         private queryBus: QueryBus
     ) { }
 
-    private rolesFilter: Record<RoleList, (params: Partial<any>) => Promise<MentorPayout[] | undefined>> = {
+    private rolesFilter: Record<RoleList, (params: Partial<any>) => Promise<any>> = {
         //@ts-ignore
         admin: async (params) => {
-            const mentor = await this.queryBus.execute(new GetMentorProfileQuery(params.mentorId));
-            return this.payout.find({
+            return this.payout.findAndCount({
                 where: {
-                    mentorId: mentor?.id,
-                    createAt: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date))
-                }, relations: { lesson: true, mentor: { user: true } }
+                    mentor: { userId: params.mentorId ?? null },
+                    createAt: And(MoreThanOrEqual(params.start_date), LessThanOrEqual(params.end_date)),
+                }, relations: { lesson: true, mentor: { user: true } },
+                take: params.take ?? 10,
+                skip: params.skip ?? 0
             })
         },
         mentor: async (params) => {
@@ -43,11 +42,13 @@ export class GetMentorPayoutsHandler implements IQueryHandler<GetMentorPayoutsQu
                 throw new HttpException('mentor has not found', 404)
             }
 
-            return this.payout.find({
+            return this.payout.findAndCount({
                 where: {
                     mentorId: params.mentorId,
                     createAt: Between(new Date(params.start_date), new Date(params.end_date))
-                }, relations: { lesson: true, mentor: { user: true } }
+                }, relations: { lesson: true, mentor: { user: true } },
+                take: params.take ?? 5,
+                skip: params.skip ?? 0
             })
         },
         student: () => undefined

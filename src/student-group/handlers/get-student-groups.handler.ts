@@ -20,50 +20,53 @@ export class GetStudentGroupsHandler implements IQueryHandler<GetStudentGroups> 
  
     const {role, userId} = query;
 
-    const payload = {mentor: null};
+ 
 
+    const qb = this.studentGroupRepo
+    .createQueryBuilder('group')
+    .leftJoinAndSelect('group.mentor', 'mentor')
+    .leftJoinAndSelect('group.students', 'student')
+    .leftJoinAndSelect('student.student_profile', 'student_profile')
+    .leftJoinAndSelect(
+      'student.lessonPackages',
+      'lesson_package',
+      `
+        lesson_package.status = :status
+        AND (lesson_package.totalCount - lesson_package.usedCount) > 0
+      `,
+      { status: 'active' }
+    );
+    
     if (role === RoleList.MENTOR) {
-      payload.mentor = {id: userId}
+      qb.andWhere('mentor.id = :mentorId', { mentorId: userId });
     }
 
-    const groups = await this.studentGroupRepo
-      .createQueryBuilder('group')
-      .leftJoinAndSelect('group.mentor', 'mentor')
-      .leftJoinAndSelect('group.students', 'student')
-      .leftJoinAndSelect('student.student_profile', 'student_profile')
-      .leftJoinAndSelect(
-        'student.lessonPackages',
-        'lesson_package',
-        `
-          lesson_package.status = :status
-          AND (lesson_package.totalCount - lesson_package.usedCount) > 0
-        `,
-        { status: 'active' }
-      )
-      .where(payload)
-      .getMany();
 
-      const result = groups.map(group => {
-        const lessonPackages = group.students.flatMap(student =>
-          (student.lessonPackages || []).map(lp => ({
-            studentId: student.id,
-            ...lp
-          }))
-        );
+    const groups = await qb.getMany();
+    
+    const result = groups.map(group => {
+      const lessonPackages = group.students.flatMap(student =>
+        (student.lessonPackages ?? []).map(lp => ({
+          studentId: student.id,
+          ...lp
+        }))
+      );
 
-        return {
-          ...group,
-          lessonPackages,
-          mentorName: group.mentor.fullname, 
-          studentNames: `${group.students?.map(student => student.fullname)?.join(', ')}`,
-          isAvailable: lessonPackages.every(lp => (lp.totalCount - lp.usedCount) > 0)
-        };
-      });
+      return {
+        ...group,
+        lessonPackages,
+        mentorName: group.mentor?.fullname ?? null,
+        firstStudent: group.students[0]?.fullname ?? null,
+        lastStudent: group.students[1]?.fullname ?? null,
+        isAvailable: lessonPackages.length && lessonPackages.every(lp => (lp.totalCount - lp.usedCount) > 0)
+      };
+    });
 
     if (!groups) {
       throw new HttpException('Student group not found', 404);
     }
    
+ 
     return result;
   }
 }

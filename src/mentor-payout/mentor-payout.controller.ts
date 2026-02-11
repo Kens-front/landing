@@ -7,6 +7,8 @@ import { CreateMentorPayoutCommand } from './commands/create-mentor-payout.comma
 import { GetMentorPayoutsQuery } from './queries/get-mentor-payouts.query';
 import { AuthGuard } from 'src/common/decorators/auth-guard';
 import { UpdateMentorPayoutCommand } from './commands/update-mentor-payout.command';
+import { UpdateMentorPayoutsDto } from './dto/update-mentor-payouts.dto';
+import { UpdateMentorPayoutsCommand } from './commands/update-mentor-payouts.command';
 
 @Controller('mentor-payout')
 export class MentorPayoutController {
@@ -38,6 +40,11 @@ export class MentorPayoutController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateMentorPayoutDto: UpdateMentorPayoutDto) {
     return this.commandBus.execute(new UpdateMentorPayoutCommand({id: Number(id), ...updateMentorPayoutDto}))
+  }
+
+  @Patch()
+  updateSome(@Body() updateMentorPayoutDto: UpdateMentorPayoutsDto) {
+    return this.commandBus.execute(new UpdateMentorPayoutsCommand({ ...updateMentorPayoutDto, mentorId: Number(updateMentorPayoutDto.mentorId)}))
   }
 
   @Delete(':id')

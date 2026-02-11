@@ -11,7 +11,7 @@ import { HttpException } from "@nestjs/common";
 import { GetMentorProfileQuery } from "src/mentor_profile/queries/get-mentor-profile.query";
 import { MentorProfile } from "src/mentor_profile/entities/mentor_profile.entity";
 
- 
+
 
 @QueryHandler(GetLessonsQuery)
 export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
@@ -20,7 +20,7 @@ export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
     private readonly lessonRepo: Repository<Lesson>,
 
     private readonly queryBus: QueryBus,
-  ) {}
+  ) { }
 
   async execute(query: GetLessonsQuery): Promise<Lesson[]> {
     const { userId, start_date, end_date } = query.params;
@@ -32,12 +32,12 @@ export class GetLessonsHandler implements IQueryHandler<GetLessonsQuery> {
       .leftJoinAndSelect('lesson.lessonSlots', 'lessonSlots')
       .where('lessonSlots.date >= :start', { start: start_date });
 
-      if (end_date) {
-        qb.andWhere('lessonSlots.date <= :end', { end: end_date });
-      }
+    if (end_date) {
+      qb.andWhere('lessonSlots.date <= :end', { end: end_date });
+    }
 
     if (!userId) {
- 
+
       return qb.getMany();
     }
 

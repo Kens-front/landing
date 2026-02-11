@@ -54,6 +54,7 @@ export class UserController {
     @CurrentUser() user: User
   ) {
     // Теперь автоматически загружает связанные профили благодаря eager: true
+    console.log('params', params);
     return this.queryBus.execute(new GetUsersQuery({ id: user.id, role: user.role }, params,))
   }
 
@@ -104,8 +105,13 @@ export class UserController {
       }
     }),
     fileFilter: (req, file, callback) => {
-      if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
-        return callback(new Error('Only image files are allowed!'), false)
+      try {
+        if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
+          callback(new Error('Only image files are allowed!'), false)
+        }
+      }
+      catch {
+        throw new HttpException('Only image files are allowed!', 409)
       }
 
       callback(null, true);
